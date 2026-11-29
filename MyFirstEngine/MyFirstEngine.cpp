@@ -117,7 +117,7 @@ void renderObj(Entity entity, const Transform transform, ObjectLoader::Mesh& mes
 	glBindVertexArray(0);
 }
 
-void renderScene(const std::vector<SceneLoader::Object>& sceneObjects, Shader* shader, Player* player, int playerIndex)
+void renderScene(Shader* shader, Player* player, int playerIndex)
 {
 	shader->SetUniformMat4("projection", glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f));
 	shader->SetUniformMat4("view", player->playerCamera->getViewMatrix());
@@ -326,11 +326,11 @@ int main()
 				}
 			}
 
-			renderScene(sceneObjects, myShader, players[i], i);
+			renderScene(myShader, players[i], i);
 		}
 
 		glfwSwapBuffers(window);
-
+		
 		glfwPollEvents();
 
 		CheckError();
