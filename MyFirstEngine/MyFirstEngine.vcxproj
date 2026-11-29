@@ -145,25 +145,31 @@
   <ItemGroup>
     <ClCompile Include="Camera.cpp" />
     <ClCompile Include="CubeMesh.cpp" />
+    <ClCompile Include="Entity.cpp" />
     <ClCompile Include="glad.c" />
     <ClCompile Include="InputSystem.cpp" />
     <ClCompile Include="Mesh.cpp" />
     <ClCompile Include="MyFirstEngine.cpp" />
     <ClCompile Include="ObjectLoader.cpp" />
     <ClCompile Include="PyramidMesh.cpp" />
+    <ClCompile Include="Registry.cpp" />
     <ClCompile Include="SceneLoader.cpp" />
     <ClCompile Include="Shader.cpp" />
+    <ClCompile Include="SparseSet.cpp" />
     <ClCompile Include="SphereMesh.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Camera.h" />
     <ClInclude Include="CubeMesh.h" />
+    <ClInclude Include="Entity.h" />
     <ClInclude Include="InputSystem.h" />
     <ClInclude Include="Mesh.h" />
     <ClInclude Include="ObjectLoader.h" />
     <ClInclude Include="PyramidMesh.h" />
+    <ClInclude Include="Registry.h" />
     <ClInclude Include="SceneLoader.h" />
     <ClInclude Include="Shader.h" />
+    <ClInclude Include="SparseSet.h" />
     <ClInclude Include="SphereMesh.h" />
     <ClInclude Include="tiny_obj_loader.h" />
   </ItemGroup>

@@ -10,6 +10,7 @@
 #include "Camera.h"
 #include "InputSystem.h"
 #include "SceneLoader.h"
+#include "Registry.h"
 
 #define PI 3.14159265358979323846f
 
@@ -28,6 +29,20 @@ std::vector<SceneLoader::Object> sceneObjects;
 std::unordered_map <std::string, SceneLoader::Scene> loadedScenes;
 
 SceneLoader::Scene activeScene;
+
+Registry reg;
+
+struct Tag
+{
+	std::string Tag;
+};
+
+struct Transform
+{
+	glm::vec3 position = {0,0,0};
+	glm::vec3 rotation = { 0,0,0 };
+	glm::vec3 scale = { 1,1,1 };
+};
 
 struct Player
 {
@@ -146,6 +161,22 @@ void swapToScene(SceneLoader::Scene scene)
 	}
 }
 
+void addSceneEntities()
+{
+	for (const auto& obj : sceneObjects)
+	{
+		Entity SceneEnt = reg.create_entity();
+		Transform transform;
+		transform.position = obj.position;
+		transform.rotation = obj.rotation;
+		transform.scale = obj.scale;
+		reg.add_component(SceneEnt, Tag{ obj.meshName });
+		reg.add_component(SceneEnt, Transform(transform));
+		reg.add_component(SceneEnt, ObjectLoader::Mesh(loadedMeshes[obj.meshName]));
+	}
+
+}
+
 int main()
 {
 	GLFWwindow* window;
@@ -228,6 +259,8 @@ int main()
 	glBindTexture(GL_TEXTURE_2D, checkTex);
 
 	int currentScene = 1;
+
+	addSceneEntities();
 
 	while (!glfwWindowShouldClose(window))
 	{
