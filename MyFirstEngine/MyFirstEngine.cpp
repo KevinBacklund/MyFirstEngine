@@ -44,6 +44,11 @@ struct Transform
 	glm::vec3 scale = { 1,1,1 };
 };
 
+struct Texture
+{
+	unsigned int textureId;
+};
+
 struct Player
 {
 	Camera* playerCamera;
@@ -93,13 +98,22 @@ unsigned int CreateSolidColorTexture(unsigned char r, unsigned char g, unsigned 
 	return textureID;
 }
 
-void renderObj(const SceneLoader::Object obj, Shader* shader)
+void renderObj(Entity entity, const Transform transform, ObjectLoader::Mesh& mesh)
 {
-	shader->SetUniformVec3("offset", obj.position);
-	shader->SetUniformVec3("scale", obj.scale);
-	shader->SetUniformVec3("rotation", obj.rotation);
-	glBindVertexArray(loadedMeshes[obj.meshName].VAO);
-	glDrawArrays(GL_TRIANGLES, 0, loadedMeshes[obj.meshName].vertexCount);
+	myShader->SetUniformVec3("offset", transform.position);
+	myShader->SetUniformVec3("scale", transform.scale);
+	myShader->SetUniformVec3("rotation", transform.rotation);
+	if (reg.has_component<Texture>(entity))
+	{
+		glBindTexture(GL_TEXTURE_2D, reg.get_component<Texture>(entity).textureId);
+	}
+	else
+	{
+		glBindTexture(GL_TEXTURE_2D, 1);
+	}
+
+	glBindVertexArray(mesh.VAO);
+	glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
 	glBindVertexArray(0);
 }
 
@@ -109,25 +123,26 @@ void renderScene(const std::vector<SceneLoader::Object>& sceneObjects, Shader* s
 	shader->SetUniformMat4("view", player->playerCamera->getViewMatrix());
 	shader->SetUniformVec3("lightDirection", glm::vec3(0.0f, -1.0f, -1.0f));
 
-	for (const auto& obj : sceneObjects)
-	{
-		renderObj(obj, shader);
-	}
 
-	if (isSplitScreen)
+	reg.for_each<Transform, ObjectLoader::Mesh>([](Entity entity, Transform& transform, ObjectLoader::Mesh& mesh)
 	{
-		switch (playerIndex)
-		{
-		case 0:
-			renderObj(players[1]->playerModel, shader);
-			break;
-		case 1:
-			renderObj(players[0]->playerModel, shader);
-			break;
-		default:
-			break;
-		}
-	}
+		renderObj(entity, transform, mesh);
+    });;
+
+	//if (isSplitScreen)
+	//{
+	//	switch (playerIndex)
+	//	{
+	//	case 0:
+	//		renderObj(players[1]->playerModel, shader);
+	//		break;
+	//	case 1:
+	//		renderObj(players[0]->playerModel, shader);
+	//		break;
+	//	default:
+	//		break;
+	//	}
+	//}
 }
 
 void cameraMovement(Player* player)
@@ -151,16 +166,6 @@ void cameraMovement(Player* player)
 	player->playerCamera->moveLookDirection(player->playerInput->GetMouseDelta());
 }
 
-void swapToScene(SceneLoader::Scene scene)
-{
-	activeScene = scene;
-	sceneObjects = activeScene.sceneObjects;
-	for (int i = 0; i < activePlayerCount; i++)
-	{
-		players[i]->playerCamera->setPosition(activeScene.playerStarts[i]);
-	}
-}
-
 void addSceneEntities()
 {
 	for (const auto& obj : sceneObjects)
@@ -176,6 +181,21 @@ void addSceneEntities()
 	}
 
 }
+
+void swapToScene(SceneLoader::Scene scene)
+{
+	activeScene = scene;
+	sceneObjects = activeScene.sceneObjects;
+	for (int i = 0; i < activePlayerCount; i++)
+	{
+		players[i]->playerCamera->setPosition(activeScene.playerStarts[i]);
+	}
+	reg.clear();
+	addSceneEntities();
+}
+
+
+
 
 int main()
 {

@@ -27,40 +27,47 @@ private:
 public:
     Entity create_entity();
     void destroy_entity(Entity entity);
+    void clear();
 
     template <typename T>
     void add_component(Entity entity, T component)
     {
-        get_pool<T>().insert(entity, std::move(component));
+        get_component_array<T>().insert(entity, std::move(component));
     }
 
     template <typename T>
     void remove_component(Entity entity)
     {
-        get_pool<T>().remove(entity);
+        get_component_array<T>().remove(entity);
     }
 
     template <typename T>
     bool has_component(Entity entity) 
     {
-        return get_pool<T>().has(entity);
+        return get_component_array<T>().has(entity);
     }
 
     template <typename T>
     T& get_component(Entity entity) 
     {
-        return get_pool<T>().get(entity);
+        return get_component_array<T>().get(entity);
     }
 
     template <typename First, typename... Rest, typename Func>
     void for_each(Func&& func)
     {
-        auto& first_pool = get_pool<First>();
-        for (Entity entity : first_pool.entities()) 
+        auto& firstComponent_array = this->template get_component_array<First>();
+        for (Entity entity : firstComponent_array.entities())
         {
-            if ((has_component<Rest>(entity) && ...)) {
-                func(entity, first_pool.get(entity), get_component<Rest>(entity)...);
+            if ((this->template has_component<Rest>(entity) && ...))
+            {
+                func(
+                    entity,
+                    firstComponent_array.get(entity),
+                    this->template get_component<Rest>(entity)...
+                );
             }
         }
     }
+
 };

@@ -2,23 +2,28 @@
 #include "Entity.h"
 #include <vector>
 #include <utility>
+#include <cassert>
 
-class ISparseSet {
+class ISparseSet 
+{
 public:
     virtual ~ISparseSet() = default;
     virtual void remove(Entity entity) = 0;
     virtual bool has(Entity entity) const = 0;
+    virtual void clear() = 0;
 };
 
 template <typename T>
-class SparseSet : public ISparseSet {
+class SparseSet : public ISparseSet 
+{
 private:
     std::vector<T> dense_data;
     std::vector<Entity> dense_entities;
     std::vector<std::size_t> sparse;
 
 public:
-    void insert(Entity entity, T component) {
+    void insert(Entity entity, T component) 
+    {
         if (has(entity)) {
             dense_data[sparse[entity]] = std::move(component);
             return;
@@ -31,7 +36,8 @@ public:
         dense_data.push_back(std::move(component));
     }
 
-    void remove(Entity entity) override {
+    void remove(Entity entity) override
+    {
         if (!has(entity)) return;
 
         std::size_t index_to_remove = sparse[entity];
@@ -47,8 +53,25 @@ public:
         sparse[entity] = NULL_ENTITY;
     }
 
-    bool has(Entity entity) const override {
-        return entity & entities() const { return dense_entities; }
-        std::vector<T>& data() { return dense_data; }
-    };
+    void clear() override 
+    {
+        dense_data.clear();
+        dense_entities.clear();
+        sparse.clear();
+    }
+
+    bool has(Entity entity) const override 
+    {
+        if (entity >= sparse.size()) return false;
+        return sparse[entity] != NULL_ENTITY;
+    }
+
+    T& get(Entity entity) 
+    {
+        assert(has(entity) && "Entity does not have component!");
+        return dense_data[sparse[entity]];
+    }
+
+    const auto& entities() const { return dense_entities; }
+    auto& data() { return dense_data; }
 };
