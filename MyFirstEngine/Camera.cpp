@@ -4,7 +4,7 @@
 
 Camera::Camera()
 {
-    cameraPosition = glm::vec3(0.0f, 0.0f, 5.0f);
+    cameraPosition = glm::vec3(0.0f, 2.0f, 5.0f);
 	cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
 	cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 }

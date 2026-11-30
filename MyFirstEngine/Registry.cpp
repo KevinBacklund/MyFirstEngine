@@ -11,7 +11,8 @@ Entity Registry::create_entity()
     return next_entity++;
 }
 
-void Registry::destroy_entity(Entity entity) {
+void Registry::destroy_entity(Entity entity) 
+{
     for (auto& [type, component_array] : component_arrays) {
         component_array->remove(entity);
     }

@@ -276,6 +276,16 @@ int main()
 	players[0]->playerModel =  SceneLoader::Object( "dork",  players[0]->playerCamera->getPosition(), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 90.0f, 0.0f) );
 	players[1]->playerModel =  SceneLoader::Object("dork",  players[0]->playerCamera->getPosition(), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 90.0f, 0.0f));
 
+	Entity playerOne = reg.create_entity();
+	Player player;
+	player.playerCamera = new Camera;
+	player.playerInput = new InputSystem;
+	Transform transform;
+	transform.position = activeScene.playerStarts[0];
+	reg.add_component(playerOne, player);
+	reg.add_component(playerOne, ObjectLoader::Mesh(loadedMeshes["dork"]));
+	reg.add_component(playerOne, transform);
+
 	glBindTexture(GL_TEXTURE_2D, checkTex);
 
 	int currentScene = 1;
@@ -294,9 +304,9 @@ int main()
 		for (int i = 0; i < activePlayerCount; i++)
 		{
 			glViewport(i * viewPortWidth, 0, viewPortWidth, height);
-			players[i]->playerInput->ProccesInput(window);
+			reg.get_component<Player>(playerOne).playerInput->ProccesInput(window);
 
-			cameraMovement(players[i]);
+			cameraMovement(&reg.get_component<Player>(playerOne));
 			if (players[i]->playerInput->IsActionPressed(InputSystem::Actions::ToggleSplitScreen))
 			{
 				isSplitScreen = !isSplitScreen;
@@ -304,6 +314,9 @@ int main()
 			}
 			players[i]->playerModel.position = players[i]->playerCamera->getPosition();
 			players[i]->playerModel.position.y = -4.0f;
+
+			glm::vec3 cameraPos = reg.get_component<Player>(playerOne).playerCamera->getPosition();
+			reg.get_component<Transform>(playerOne).position = {cameraPos.x, -4, cameraPos.z - 8};
 
 			if (players[0]->playerInput->IsActionPressed(InputSystem::Actions::SwapScene))
 			{
@@ -326,7 +339,7 @@ int main()
 				}
 			}
 
-			renderScene(myShader, players[i], i);
+			renderScene(myShader, &reg.get_component<Player>(playerOne), i);
 		}
 
 		glfwSwapBuffers(window);
