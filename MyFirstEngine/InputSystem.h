@@ -18,6 +18,7 @@ public:
 		MoveDown,
 		ToggleSplitScreen,
 		SwapScene,
+		LeftMouseClick,
 		Count
 	};
 	

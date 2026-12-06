@@ -16,8 +16,8 @@ std::unordered_map<std::string, Mesh> ObjectLoader::LoadObjects(const std::strin
             if (entry.path().extension() == ".obj")
             {
                 Mesh mesh = LoadObjectTiny(entry.path().string(), mtlBasePath);
-                loadedMeshes[mesh.name] = mesh;
-				std::cout << "Loaded mesh: " << mesh.name << std::endl;
+                loadedMeshes[mesh.path] = mesh;
+				std::cout << "Loaded mesh: " << mesh.path << std::endl;
             }
         }
     }
@@ -28,8 +28,8 @@ std::unordered_map<std::string, Mesh> ObjectLoader::LoadObjects(const std::strin
             if (entry.path().extension() == ".obj")
             {
                 Mesh mesh = MyLoadObject(entry.path().string());
-                loadedMeshes[mesh.name] = mesh;
-                std::cout << "Loaded mesh: " << mesh.name << std::endl;
+                loadedMeshes[mesh.path] = mesh;
+                std::cout << "Loaded mesh: " << mesh.path << std::endl;
             }
         }
     }
@@ -45,7 +45,7 @@ Mesh ObjectLoader::MyLoadObject(const std::string& filepath)
     Mesh mesh{};
     std::ifstream file(filepath);
 	std::filesystem::path pathObj(filepath);
-	mesh.name = pathObj.stem().string();
+	mesh.path = pathObj.string();
     if (!file.is_open())
     {
         std::cerr << "Failed to open OBJ file: " << filepath << "\n";

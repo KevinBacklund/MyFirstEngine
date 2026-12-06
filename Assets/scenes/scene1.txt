@@ -1,31 +1,31 @@
 sceneName SceneOne
 
 sceneObject  
-model tree 
+model ../Assets/obj/tree.obj
 position 0.0 -5.0 -10.0
 scale 1.0 1.0 1.0
 rotation 0.0 0.0 0.0
 
 sceneObject  
-model Wooden_Pallet 
+model ../Assets/obj/Wooden_Pallet.obj 
 position 4.0 -5.0 -6.0 
 scale 3.0 3.0 3.0 
 rotation 0.0 0.0 0.0 
 
 sceneObject 
-model Scroll 
+model ../Assets/obj/Scroll.obj 
 position -4.0 0.0 -5.0 
 scale 1.0 1.0 1.0 
 rotation 0.0 0.0 0.0 
 
 sceneObject 
-model reed 
+model ../Assets/obj/reed.obj 
 position 0.0 -5.0 -5.0
 scale 1.0 1.0 1.0 
 rotation 0.0 0.0 0.0 
 
 sceneObject 
-model Anvil 
+model ../Assets/obj/Anvil.obj 
 position 4.0 -4.5 -6.0
 scale 2.0 2.0 2.0 
 rotation 0.0 0.0 0.0 

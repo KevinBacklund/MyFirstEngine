@@ -25,8 +25,6 @@ Camera* editorCamera = new Camera();
 InputSystem* activeInput;
 InputSystem* editorInput = new InputSystem();
 
-LevelEditor editor;
-
 bool ortho = false;
 bool isSplitScreen = false;
 bool isEditorMode = true;
@@ -96,19 +94,17 @@ unsigned int CreateSolidColorTexture(unsigned char r, unsigned char g, unsigned 
 	return textureID;
 }
 
-void renderObj(Entity entity, const Transform transform, Mesh& mesh)
+void renderObj(Entity entity, const Transform transform, MeshRenderer& mr)
 {
+
+	Mesh& mesh = loadedMeshes[mr.meshPath];
+
 	myShader->SetUniformVec3("offset", transform.position);
 	myShader->SetUniformVec3("scale", transform.scale);
 	myShader->SetUniformVec3("rotation", transform.rotation);
-	if (reg.has_component<Texture>(entity))
-	{
-		glBindTexture(GL_TEXTURE_2D, reg.get_component<Texture>(entity).textureId);
-	}
-	else
-	{
-		glBindTexture(GL_TEXTURE_2D, 1);
-	}
+
+	glBindTexture(GL_TEXTURE_2D, 1);
+
 
 	glBindVertexArray(mesh.VAO);
 	glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
@@ -122,9 +118,9 @@ void renderScene(Shader* shader)
 	shader->SetUniformVec3("lightDirection", glm::vec3(0.0f, -1.0f, -1.0f));
 
 
-	reg.for_each<Transform, Mesh>([](Entity entity, Transform& transform, Mesh& mesh)
+	reg.for_each<Transform, MeshRenderer>([](Entity entity, Transform& transform, MeshRenderer& mr)
 	{
-		renderObj(entity, transform, mesh);
+		renderObj(entity, transform, mr);
     });;
 
 	//if (isSplitScreen)
@@ -163,24 +159,11 @@ void cameraMovement()
 
 	activeCamera->moveCamera(moveDirection * moveSpeed);
 
-	activeCamera->moveLookDirection(activeInput->GetMouseDelta());
-}
 
-void addSceneEntities()
-{
-	for (const auto& obj : sceneObjects)
-	{
-		Entity SceneEnt = reg.create_entity();
-		Transform transform;
-		transform.position = obj.position;
-		transform.rotation = obj.rotation;
-		transform.scale = obj.scale;
-		reg.add_component(SceneEnt, Tag{ obj.meshName });
-		reg.add_component(SceneEnt, Transform(transform));
-		reg.add_component(SceneEnt, Mesh(loadedMeshes[obj.meshName]));
-	}
+	//activeCamera->moveLookDirection(activeInput->GetMouseDelta());
 
 }
+
 
 void swapToScene(SceneLoader::Scene scene)
 {
@@ -191,7 +174,7 @@ void swapToScene(SceneLoader::Scene scene)
 		players[i]->playerCamera->setPosition(activeScene.playerStarts[i]);
 	}
 	reg.clear();
-	addSceneEntities();
+	SceneLoader::PopulateRegistry(activeScene, reg);
 }
 
 void gameUpdate()
@@ -243,7 +226,7 @@ void gameUpdate()
 
 void editorUpdate()
 {
-	cameraMovement();
+	//cameraMovement();
 }
 
 int main()
@@ -267,6 +250,17 @@ int main()
 
 	glfwMakeContextCurrent(window);
 	gladLoadGL();
+
+	IMGUI_CHECKVERSION();
+	ImGui::CreateContext();
+	ImGuiIO& io = ImGui::GetIO();
+	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; 
+
+	ImGui::StyleColorsDark();
+
+
+	ImGui_ImplGlfw_InitForOpenGL(window, true);
+	ImGui_ImplOpenGL3_Init("#version 330");
 
 	glEnable(GL_CULL_FACE);
 	glEnable(GL_DEPTH_TEST);
@@ -319,8 +313,6 @@ int main()
 	activeScene = loadedScenes["SceneOne"];
 	sceneObjects = activeScene.sceneObjects;
 
-	players[0]->playerModel =  SceneLoader::Object( "dork",  players[0]->playerCamera->getPosition(), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 90.0f, 0.0f) );
-	players[1]->playerModel =  SceneLoader::Object("dork",  players[0]->playerCamera->getPosition(), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 90.0f, 0.0f));
 
 	playerOne = reg.create_entity();
 	Player player;
@@ -329,7 +321,6 @@ int main()
 	Transform transform;
 	transform.position = activeScene.playerStarts[0];
 	reg.add_component(playerOne, player);
-	reg.add_component(playerOne, Mesh(loadedMeshes["dork"]));
 	reg.add_component(playerOne, transform);
 	activeCamera = reg.get_component<Player>(playerOne).playerCamera;
 	activeInput = reg.get_component<Player>(playerOne).playerInput;
@@ -341,7 +332,10 @@ int main()
 
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
 
-	addSceneEntities();
+	SceneLoader::PopulateRegistry(activeScene, reg);
+
+
+	LevelEditor editor(reg);
 
 	while (!glfwWindowShouldClose(window))
 	{
@@ -357,16 +351,20 @@ int main()
 		{
 			activeCamera = editorCamera;
 			activeInput = editorInput;
-			editorUpdate();
-
 
 			ImGui_ImplOpenGL3_NewFrame();
 			ImGui_ImplGlfw_NewFrame();
 			ImGui::NewFrame();
 
-			editor.RenderUI(reg);
+			editor.Draw();
+
+			editorUpdate();
 
 			renderScene(myShader);
+
+			ImGui::Render();
+			ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
 
 		}
 		else
@@ -381,6 +379,10 @@ int main()
 
 		CheckError();
 	}
+
+	ImGui_ImplOpenGL3_Shutdown();   
+	ImGui_ImplGlfw_Shutdown();   
+	ImGui::DestroyContext();
 
 	glfwTerminate();
 	return 0;	

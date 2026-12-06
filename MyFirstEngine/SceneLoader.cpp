@@ -1,4 +1,8 @@
 #include "SceneLoader.h"
+#include <fstream>
+#include <sstream>
+#include <iostream>
+#include <filesystem>
 
 std::unordered_map <std::string, SceneLoader::Scene> SceneLoader::LoadScenes()
 {
@@ -44,13 +48,11 @@ SceneLoader::Scene SceneLoader::LoadScene(const std::string& filepath)
             std::string line;
             Object* currentObj = nullptr;
 
-            while (std::getline(file, line)) {
+            while (std::getline(file, line))
+            {
                 std::istringstream iss(line);
                 std::string keyword;
-
-                if (!(iss >> keyword)) {
-                    continue;
-                }
+                if (!(iss >> keyword)) continue;
 
                 if (keyword == "sceneName") {
                     iss >> scene.sceneName;
@@ -59,8 +61,14 @@ SceneLoader::Scene SceneLoader::LoadScene(const std::string& filepath)
                     scene.sceneObjects.emplace_back();
                     currentObj = &scene.sceneObjects.back();
                 }
+                else if (keyword == "name" && currentObj) {
+                    std::getline(iss >> std::ws, currentObj->name);
+                }
                 else if (keyword == "model" && currentObj) {
-                    iss >> currentObj->meshName;
+                    iss >> currentObj->meshPath;
+                }
+                else if (keyword == "texture" && currentObj) {
+                    iss >> currentObj->texturePath;
                 }
                 else if (keyword == "position" && currentObj) {
                     iss >> currentObj->position.x >> currentObj->position.y >> currentObj->position.z;
@@ -83,5 +91,59 @@ SceneLoader::Scene SceneLoader::LoadScene(const std::string& filepath)
 
             return scene;
         }
+    }
+}
+
+void SceneLoader::SaveScene(const std::string& filepath, const Scene& scene, Registry& registry)
+{
+    std::ofstream out(filepath);
+    if (!out.is_open()) {
+        std::cerr << "Error: Could not open file for saving: " << filepath << "\n";
+        return;
+    }
+
+    out << "sceneName " << scene.sceneName << "\n\n";
+
+    registry.for_each<Transform, MeshRenderer>([&](Entity e, Transform& t, MeshRenderer& mr)
+        {
+        out << "sceneObject\n";
+        if (registry.has_component<Tag>(e) && !registry.get_component<Tag>(e).name.empty())
+        {
+            out << "name " << registry.get_component<Tag>(e).name << "\n";
+        }
+        out << "model " << mr.meshPath << "\n";
+        if (!mr.texturePath.empty())
+        {
+            out << "texture " << mr.texturePath << "\n";
+        }
+        out << "position " << t.position.x << " " << t.position.y << " " << t.position.z << "\n";
+        out << "scale " << t.scale.x << " " << t.scale.y << " " << t.scale.z << "\n";
+        out << "rotation " << t.rotation.x << " " << t.rotation.y << " " << t.rotation.z << "\n\n";
+        });
+
+    for (const auto& start : scene.playerStarts) 
+    {
+        out << "playerStart " << start.x << " " << start.y << " " << start.z << "\n";
+    }
+    if (!scene.playerStarts.empty()) out << "\n";
+
+    out << "goal " << scene.goalLocation.x << " "
+        << scene.goalLocation.y << " "
+        << scene.goalLocation.z << "\n";
+}
+
+void SceneLoader::PopulateRegistry(const Scene& scene, Registry& registry)
+{
+    registry.clear();
+    for (const auto& obj : scene.sceneObjects) 
+    {
+        Entity e = registry.create_entity();
+        std::string objName = obj.name.empty()
+            ? std::filesystem::path(obj.meshPath).stem().string()
+            : obj.name;
+
+        registry.add_component(e, Tag{ objName, "SceneObject" });
+        registry.add_component(e, Transform{ obj.position, obj.rotation, obj.scale });
+        registry.add_component(e, MeshRenderer{ obj.meshPath, obj.texturePath });
     }
 }

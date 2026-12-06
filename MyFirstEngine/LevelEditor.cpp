@@ -1,0 +1,194 @@
+#pragma once
+#include "LevelEditor.h"
+#include "imgui.h"
+#include <fstream>
+#include <cstdio>
+#include <filesystem>
+
+LevelEditor::LevelEditor(Registry& reg)
+    : registry(reg)
+{
+    activeScene.sceneName = "SceneOne";
+	ScanAssets();
+}
+
+void LevelEditor::ScanAssets()
+{
+    availableMeshes.clear();
+    availableTextures.clear();
+
+    if (std::filesystem::exists("../Assets/obj")) {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator("../Assets/obj")) {
+            if (entry.is_regular_file()) {
+                availableMeshes.push_back(entry.path().generic_string());
+            }
+        }
+    }
+
+    if (std::filesystem::exists("../Assets/textures")) {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator("../Assets/textures")) {
+            if (entry.is_regular_file()) {
+                availableTextures.push_back(entry.path().generic_string());
+            }
+        }
+    }
+}
+
+void LevelEditor::Draw()
+{
+    ImGui::Begin("Level Editor");
+
+    ImGui::InputText("File", scenePath, sizeof(scenePath));
+    if (ImGui::Button("Save")) Save();
+    ImGui::SameLine();
+    if (ImGui::Button("Reload")) Reload();
+    ImGui::SameLine();
+    if (ImGui::Button("+ Spawn")) {
+        Entity e = registry.create_entity();
+        registry.add_component(e, Tag{ "New Object", "Default" });
+        registry.add_component(e, Transform{});
+        registry.add_component(e, MeshRenderer{ "../Assets/obj/tree.obj", "" });
+        Select(e);
+    }
+
+    ImGui::Separator();
+
+    ImGui::Text("Entities:");
+    registry.for_each<Transform>([&](Entity e, Transform&) {
+        std::string label = "Entity " + std::to_string(e);
+        if (registry.has_component<Tag>(e)) {
+            label = registry.get_component<Tag>(e).name + "##" + std::to_string(e);
+        }
+        if (ImGui::Selectable(label.c_str(), selected == (int)e)) {
+            Select(e);
+        }
+        });
+
+    ImGui::Separator();
+
+
+    if (selected != -1)
+    {
+        Entity e = (Entity)selected;
+
+        if (ImGui::Button("+ Add Component"))
+        {
+            ImGui::OpenPopup("AddComponentPopup");
+        }
+        if (ImGui::BeginPopup("AddComponentPopup"))
+        {
+            if (!registry.has_component<Tag>(e) && ImGui::MenuItem("Tag"))
+            {
+                registry.add_component(e, Tag{ "New Object", "SceneObject" });
+                Select(e);
+            }
+            if (!registry.has_component<Transform>(e) && ImGui::MenuItem("Transform"))
+            {
+                registry.add_component(e, Transform{});
+            }
+            if (!registry.has_component<MeshRenderer>(e) && ImGui::MenuItem("MeshRenderer")) 
+            {
+                registry.add_component(e, MeshRenderer{ "../Assets/obj/tree.obj", "" });
+                Select(e); 
+            }
+            ImGui::EndPopup();
+        }
+
+        ImGui::Separator();
+
+        if (registry.has_component<Tag>(e) && ImGui::CollapsingHeader("Tag", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            auto& tag = registry.get_component<Tag>(e);
+            if (ImGui::InputText("Name", nameBuf, sizeof(nameBuf))) 
+            {
+                tag.name = nameBuf;
+            }
+            if (ImGui::InputText("Tag", tagBuf, sizeof(tagBuf)))
+            {
+                tag.Tag = tagBuf;
+            }
+        }
+
+        if (registry.has_component<Transform>(e) && ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            auto& tr = registry.get_component<Transform>(e);
+            ImGui::DragFloat3("Position", &tr.position.x, 0.1f);
+            ImGui::DragFloat3("Rotation", &tr.rotation.x, 1.0f);
+            ImGui::DragFloat3("Scale", &tr.scale.x, 0.05f);
+        }
+
+        if (registry.has_component<MeshRenderer>(e) && ImGui::CollapsingHeader("MeshRenderer", ImGuiTreeNodeFlags_DefaultOpen)) 
+        {
+            auto& mr = registry.get_component<MeshRenderer>(e);
+
+            if (ImGui::BeginCombo("Mesh", mr.meshPath.c_str())) 
+            {
+                for (const auto& mesh : availableMeshes) 
+                {
+                    bool isSelected = (mr.meshPath == mesh);
+                    if (ImGui::Selectable(mesh.c_str(), isSelected)) 
+                    {
+                        mr.meshPath = mesh;
+                    }
+                    if (isSelected) ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+
+            const char* currentTex = mr.texturePath.empty() ? "None" : mr.texturePath.c_str();
+            if (ImGui::BeginCombo("Texture", currentTex))
+            {
+                if (ImGui::Selectable("None", mr.texturePath.empty())) 
+                {
+                    mr.texturePath = "";
+                }
+                for (const auto& tex : availableTextures) {
+                    bool isSelected = (mr.texturePath == tex);
+                    if (ImGui::Selectable(tex.c_str(), isSelected)) 
+                    {
+                        mr.texturePath = tex;
+                    }
+                    if (isSelected) ImGui::SetItemDefaultFocus();
+                }
+                ImGui::EndCombo();
+            }
+        }
+
+        ImGui::Separator();
+
+        if (ImGui::Button("Delete Entity") || ImGui::IsKeyPressed(ImGuiKey_Delete))
+        {
+            registry.destroy_entity(e);
+            selected = -1;
+        }
+    }
+	ImGui::End();
+}
+
+void LevelEditor::Select(Entity e) 
+{
+    selected = (int)e;
+    if (registry.has_component<Tag>(e))
+    {
+        std::snprintf(nameBuf, sizeof(nameBuf), "%s", registry.get_component<Tag>(e).name.c_str());
+        std::snprintf(tagBuf, sizeof(tagBuf), "%s", registry.get_component<Tag>(e).Tag.c_str());
+    }
+    if (registry.has_component<MeshRenderer>(e)) 
+    {
+        auto& mr = registry.get_component<MeshRenderer>(e);
+        std::snprintf(meshBuf, sizeof(meshBuf), "%s", mr.meshPath.c_str());
+        std::snprintf(texBuf, sizeof(texBuf), "%s", mr.texturePath.c_str());
+    }
+}
+
+void LevelEditor::Save() 
+{
+    SceneLoader::SaveScene(scenePath, activeScene, registry);
+}
+
+void LevelEditor::Reload() 
+{
+    selected = -1;
+    activeScene = SceneLoader::LoadScene(scenePath);
+    SceneLoader::PopulateRegistry(activeScene, registry);
+}

@@ -15,14 +15,15 @@ struct Transform
 	glm::vec3 scale = { 1,1,1 };
 };
 
-struct Texture
+struct MeshRenderer
 {
-	unsigned int textureId;
+	std::string meshPath;
+	std::string texturePath;
 };
 
 struct Mesh
 {
-	std::string name;
+	std::string path;
 	unsigned int VAO = 0;
 	unsigned int VBO = 0;
 	size_t vertexCount = 0;
