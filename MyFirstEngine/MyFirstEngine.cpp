@@ -12,15 +12,19 @@
 #include "SceneLoader.h"
 #include "Registry.h"
 
-#define PI 3.14159265358979323846f
 
 int width, height;
 float aspectRatio;
 Shader* myShader;
+GLFWwindow* window;
+
 
 bool ortho = false;
 bool isSplitScreen = false;
 int activePlayerCount = 1;
+int currentScene = 1;
+
+Entity playerOne;
 
 std::unordered_map<std::string, ObjectLoader::Mesh> loadedMeshes;
 
@@ -117,7 +121,7 @@ void renderObj(Entity entity, const Transform transform, ObjectLoader::Mesh& mes
 	glBindVertexArray(0);
 }
 
-void renderScene(Shader* shader, Player* player, int playerIndex)
+void renderScene(Shader* shader, Player* player)
 {
 	shader->SetUniformMat4("projection", glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f));
 	shader->SetUniformMat4("view", player->playerCamera->getViewMatrix());
@@ -194,12 +198,55 @@ void swapToScene(SceneLoader::Scene scene)
 	addSceneEntities();
 }
 
+void gameUpdate()
+{
+	float viewPortWidth = width / activePlayerCount;
+	aspectRatio = viewPortWidth / height;
 
+	for (int i = 0; i < activePlayerCount; i++)
+	{
+		glViewport(i * viewPortWidth, 0, viewPortWidth, height);
+		reg.get_component<Player>(playerOne).playerInput->ProccesInput(window);
+
+		cameraMovement(&reg.get_component<Player>(playerOne));
+		if (players[i]->playerInput->IsActionPressed(InputSystem::Actions::ToggleSplitScreen))
+		{
+			isSplitScreen = !isSplitScreen;
+			activePlayerCount = isSplitScreen ? 2 : 1;
+		}
+		players[i]->playerModel.position = players[i]->playerCamera->getPosition();
+		players[i]->playerModel.position.y = -4.0f;
+
+		glm::vec3 cameraPos = reg.get_component<Player>(playerOne).playerCamera->getPosition();
+		reg.get_component<Transform>(playerOne).position = { cameraPos.x, -4, cameraPos.z - 8 };
+
+		if (players[0]->playerInput->IsActionPressed(InputSystem::Actions::SwapScene))
+		{
+			switch (currentScene)
+			{
+			case 1:
+				swapToScene(loadedScenes["SceneTwo"]);
+				currentScene = 2;
+				break;
+			case 2:
+				swapToScene(loadedScenes["SceneThree"]);
+				currentScene = 3;
+				break;
+			case 3:
+				swapToScene(loadedScenes["SceneOne"]);
+				currentScene = 1;
+				break;
+			default:
+				break;
+			}
+		}
+
+	}
+}
 
 
 int main()
 {
-	GLFWwindow* window;
 
 	if (!glfwInit())
 		return -1;
@@ -244,8 +291,6 @@ int main()
 	CheckError();
 
 
-
-
 	unsigned char checkPixels[] = {
 		255, 255, 255,   100,   100,   100,  
 		  100,   100,   100, 255, 255, 255   
@@ -276,7 +321,7 @@ int main()
 	players[0]->playerModel =  SceneLoader::Object( "dork",  players[0]->playerCamera->getPosition(), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 90.0f, 0.0f) );
 	players[1]->playerModel =  SceneLoader::Object("dork",  players[0]->playerCamera->getPosition(), glm::vec3(1.0f, 1.0f, 1.0f), glm::vec3(0.0f, 90.0f, 0.0f));
 
-	Entity playerOne = reg.create_entity();
+	playerOne = reg.create_entity();
 	Player player;
 	player.playerCamera = new Camera;
 	player.playerInput = new InputSystem;
@@ -288,7 +333,6 @@ int main()
 
 	glBindTexture(GL_TEXTURE_2D, checkTex);
 
-	int currentScene = 1;
 
 	addSceneEntities();
 
@@ -298,49 +342,10 @@ int main()
 
 		myShader->Use();
 
-		float viewPortWidth = width / activePlayerCount;
-		aspectRatio = viewPortWidth / height;
+		gameUpdate();
 
-		for (int i = 0; i < activePlayerCount; i++)
-		{
-			glViewport(i * viewPortWidth, 0, viewPortWidth, height);
-			reg.get_component<Player>(playerOne).playerInput->ProccesInput(window);
+		renderScene(myShader, &reg.get_component<Player>(playerOne));
 
-			cameraMovement(&reg.get_component<Player>(playerOne));
-			if (players[i]->playerInput->IsActionPressed(InputSystem::Actions::ToggleSplitScreen))
-			{
-				isSplitScreen = !isSplitScreen;
-				activePlayerCount = isSplitScreen ? 2 : 1;
-			}
-			players[i]->playerModel.position = players[i]->playerCamera->getPosition();
-			players[i]->playerModel.position.y = -4.0f;
-
-			glm::vec3 cameraPos = reg.get_component<Player>(playerOne).playerCamera->getPosition();
-			reg.get_component<Transform>(playerOne).position = {cameraPos.x, -4, cameraPos.z - 8};
-
-			if (players[0]->playerInput->IsActionPressed(InputSystem::Actions::SwapScene))
-			{
-				switch (currentScene)
-				{
-				case 1:
-					swapToScene(loadedScenes["SceneTwo"]);
-					currentScene = 2;
-					break;
-				case 2:
-					swapToScene(loadedScenes["SceneThree"]);
-					currentScene = 3;
-					break;
-				case 3:
-					swapToScene(loadedScenes["SceneOne"]);
-					currentScene = 1;
-					break;
-				default:
-					break;
-				}
-			}
-
-			renderScene(myShader, &reg.get_component<Player>(playerOne), i);
-		}
 
 		glfwSwapBuffers(window);
 		
@@ -352,3 +357,4 @@ int main()
 	glfwTerminate();
 	return 0;	
 }
+
