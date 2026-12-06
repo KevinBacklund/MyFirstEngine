@@ -14,6 +14,8 @@ public:
 		MoveBack,
 		MoveRight,
 		MoveLeft,
+		MoveUp,
+		MoveDown,
 		ToggleSplitScreen,
 		SwapScene,
 		Count

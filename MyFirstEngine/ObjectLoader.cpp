@@ -6,7 +6,7 @@
 #include "tiny_obj_loader.h"
 
 
-std::unordered_map<std::string, ObjectLoader::Mesh> ObjectLoader::LoadObjects(const std::string& folderPath, const std::string& objectLoader, const std::string& mtlBasePath)
+std::unordered_map<std::string, Mesh> ObjectLoader::LoadObjects(const std::string& folderPath, const std::string& objectLoader, const std::string& mtlBasePath)
 {
     std::unordered_map<std::string, Mesh> loadedMeshes;
     if (objectLoader == "TinyObjLoader")
@@ -40,7 +40,7 @@ std::unordered_map<std::string, ObjectLoader::Mesh> ObjectLoader::LoadObjects(co
     return loadedMeshes;
 };
 
-ObjectLoader::Mesh ObjectLoader::MyLoadObject(const std::string& filepath)
+Mesh ObjectLoader::MyLoadObject(const std::string& filepath)
 {
     Mesh mesh{};
     std::ifstream file(filepath);
@@ -233,7 +233,7 @@ ObjectLoader::Vertex ObjectLoader::ParseFaceVertex(const std::string& faceVertex
     return vertex;
 }
 
-ObjectLoader::Mesh ObjectLoader::LoadObjectTiny(const std::string& filepath, const std::string& mtlBasePath)
+Mesh ObjectLoader::LoadObjectTiny(const std::string& filepath, const std::string& mtlBasePath)
 {
     tinyobj::attrib_t attrib;
     std::vector<tinyobj::shape_t> shapes;
@@ -331,7 +331,7 @@ ObjectLoader::Mesh ObjectLoader::LoadObjectTiny(const std::string& filepath, con
         }
     }
 
-    ObjectLoader::Mesh mesh;
+    Mesh mesh;
     mesh.vertexCount = static_cast<GLsizei>(vertices.size() / 8);
 
     glGenVertexArrays(1, &mesh.VAO);

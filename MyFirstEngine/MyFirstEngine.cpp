@@ -1,9 +1,11 @@
+#include <imgui.h>
+#include <imgui_impl_glfw.h>
+#include <imgui_impl_opengl3.h>
 #include <iostream>
 #include <glad/glad.h>
 #include <glfw3.h>
 #include <array>
 #include "Shader.h"
-#include "cubemesh.h"
 #include "glm.hpp"
 #include "ObjectLoader.h"
 #include <unordered_map>
@@ -11,22 +13,29 @@
 #include "InputSystem.h"
 #include "SceneLoader.h"
 #include "Registry.h"
-
+#include "Components.h"
+#include "LevelEditor.h"
 
 int width, height;
 float aspectRatio;
 Shader* myShader;
 GLFWwindow* window;
+Camera* activeCamera;
+Camera* editorCamera = new Camera();
+InputSystem* activeInput;
+InputSystem* editorInput = new InputSystem();
 
+LevelEditor editor;
 
 bool ortho = false;
 bool isSplitScreen = false;
+bool isEditorMode = true;
 int activePlayerCount = 1;
 int currentScene = 1;
 
 Entity playerOne;
 
-std::unordered_map<std::string, ObjectLoader::Mesh> loadedMeshes;
+std::unordered_map<std::string, Mesh> loadedMeshes;
 
 std::vector<SceneLoader::Object> sceneObjects;
 
@@ -36,22 +45,7 @@ SceneLoader::Scene activeScene;
 
 Registry reg;
 
-struct Tag
-{
-	std::string Tag;
-};
 
-struct Transform
-{
-	glm::vec3 position = {0,0,0};
-	glm::vec3 rotation = { 0,0,0 };
-	glm::vec3 scale = { 1,1,1 };
-};
-
-struct Texture
-{
-	unsigned int textureId;
-};
 
 struct Player
 {
@@ -102,7 +96,7 @@ unsigned int CreateSolidColorTexture(unsigned char r, unsigned char g, unsigned 
 	return textureID;
 }
 
-void renderObj(Entity entity, const Transform transform, ObjectLoader::Mesh& mesh)
+void renderObj(Entity entity, const Transform transform, Mesh& mesh)
 {
 	myShader->SetUniformVec3("offset", transform.position);
 	myShader->SetUniformVec3("scale", transform.scale);
@@ -121,14 +115,14 @@ void renderObj(Entity entity, const Transform transform, ObjectLoader::Mesh& mes
 	glBindVertexArray(0);
 }
 
-void renderScene(Shader* shader, Player* player)
+void renderScene(Shader* shader)
 {
 	shader->SetUniformMat4("projection", glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f));
-	shader->SetUniformMat4("view", player->playerCamera->getViewMatrix());
+	shader->SetUniformMat4("view", activeCamera->getViewMatrix());
 	shader->SetUniformVec3("lightDirection", glm::vec3(0.0f, -1.0f, -1.0f));
 
 
-	reg.for_each<Transform, ObjectLoader::Mesh>([](Entity entity, Transform& transform, ObjectLoader::Mesh& mesh)
+	reg.for_each<Transform, Mesh>([](Entity entity, Transform& transform, Mesh& mesh)
 	{
 		renderObj(entity, transform, mesh);
     });;
@@ -149,25 +143,27 @@ void renderScene(Shader* shader, Player* player)
 	//}
 }
 
-void cameraMovement(Player* player)
+void cameraMovement()
 {
 	float moveSpeed = 0.1f;
 
-	glm::vec3 flatForward = { player->playerCamera->getFront().x, 0.0f, player->playerCamera->getFront().z };
+	glm::vec3 flatForward = { activeCamera->getFront().x, 0.0f, activeCamera->getFront().z };
 
 	glm::vec3 worldUp(0.0f, 1.0f, 0.0f);
 	glm::vec3 flatRight = glm::normalize(glm::cross(flatForward, worldUp));
 
 	glm::vec3 moveDirection(0.0f);
 
-	if (player->playerInput->IsActionHeld(InputSystem::MoveForward)) moveDirection += flatForward;
-	if (player->playerInput->IsActionHeld(InputSystem::MoveBack))    moveDirection -= flatForward;
-	if (player->playerInput->IsActionHeld(InputSystem::MoveRight))   moveDirection += flatRight;
-	if (player->playerInput->IsActionHeld(InputSystem::MoveLeft))    moveDirection -= flatRight;
+	if (activeInput->IsActionHeld(InputSystem::MoveForward)) moveDirection += flatForward;
+	if (activeInput->IsActionHeld(InputSystem::MoveBack))    moveDirection -= flatForward;
+	if (activeInput->IsActionHeld(InputSystem::MoveRight))   moveDirection += flatRight;
+	if (activeInput->IsActionHeld(InputSystem::MoveLeft))    moveDirection -= flatRight;
+	if (activeInput->IsActionHeld(InputSystem::MoveUp))      moveDirection += worldUp;
+	if (activeInput->IsActionHeld(InputSystem::MoveDown))    moveDirection -= worldUp;
 
-	player->playerCamera->moveCamera(moveDirection * moveSpeed);
+	activeCamera->moveCamera(moveDirection * moveSpeed);
 
-	player->playerCamera->moveLookDirection(player->playerInput->GetMouseDelta());
+	activeCamera->moveLookDirection(activeInput->GetMouseDelta());
 }
 
 void addSceneEntities()
@@ -181,7 +177,7 @@ void addSceneEntities()
 		transform.scale = obj.scale;
 		reg.add_component(SceneEnt, Tag{ obj.meshName });
 		reg.add_component(SceneEnt, Transform(transform));
-		reg.add_component(SceneEnt, ObjectLoader::Mesh(loadedMeshes[obj.meshName]));
+		reg.add_component(SceneEnt, Mesh(loadedMeshes[obj.meshName]));
 	}
 
 }
@@ -206,10 +202,9 @@ void gameUpdate()
 	for (int i = 0; i < activePlayerCount; i++)
 	{
 		glViewport(i * viewPortWidth, 0, viewPortWidth, height);
-		reg.get_component<Player>(playerOne).playerInput->ProccesInput(window);
 
-		cameraMovement(&reg.get_component<Player>(playerOne));
-		if (players[i]->playerInput->IsActionPressed(InputSystem::Actions::ToggleSplitScreen))
+
+		if (activeInput->IsActionPressed(InputSystem::Actions::ToggleSplitScreen))
 		{
 			isSplitScreen = !isSplitScreen;
 			activePlayerCount = isSplitScreen ? 2 : 1;
@@ -217,10 +212,10 @@ void gameUpdate()
 		players[i]->playerModel.position = players[i]->playerCamera->getPosition();
 		players[i]->playerModel.position.y = -4.0f;
 
-		glm::vec3 cameraPos = reg.get_component<Player>(playerOne).playerCamera->getPosition();
+		glm::vec3 cameraPos = activeCamera->getPosition();
 		reg.get_component<Transform>(playerOne).position = { cameraPos.x, -4, cameraPos.z - 8 };
 
-		if (players[0]->playerInput->IsActionPressed(InputSystem::Actions::SwapScene))
+		if (activeInput->IsActionPressed(InputSystem::Actions::SwapScene))
 		{
 			switch (currentScene)
 			{
@@ -244,6 +239,12 @@ void gameUpdate()
 	}
 }
 
+
+
+void editorUpdate()
+{
+	cameraMovement();
+}
 
 int main()
 {
@@ -328,11 +329,17 @@ int main()
 	Transform transform;
 	transform.position = activeScene.playerStarts[0];
 	reg.add_component(playerOne, player);
-	reg.add_component(playerOne, ObjectLoader::Mesh(loadedMeshes["dork"]));
+	reg.add_component(playerOne, Mesh(loadedMeshes["dork"]));
 	reg.add_component(playerOne, transform);
+	activeCamera = reg.get_component<Player>(playerOne).playerCamera;
+	activeInput = reg.get_component<Player>(playerOne).playerInput;
+
+	editorInput->BindAction(InputSystem::Actions::MoveUp, GLFW_KEY_SPACE);
+	editorInput->BindAction(InputSystem::Actions::MoveDown, GLFW_KEY_LEFT_SHIFT);
 
 	glBindTexture(GL_TEXTURE_2D, checkTex);
 
+	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
 
 	addSceneEntities();
 
@@ -342,10 +349,31 @@ int main()
 
 		myShader->Use();
 
-		gameUpdate();
+		activeInput->ProccesInput(window);
 
-		renderScene(myShader, &reg.get_component<Player>(playerOne));
+		cameraMovement();
 
+		if (isEditorMode)
+		{
+			activeCamera = editorCamera;
+			activeInput = editorInput;
+			editorUpdate();
+
+
+			ImGui_ImplOpenGL3_NewFrame();
+			ImGui_ImplGlfw_NewFrame();
+			ImGui::NewFrame();
+
+			editor.RenderUI(reg);
+
+			renderScene(myShader);
+
+		}
+		else
+		{
+			gameUpdate();
+			renderScene(myShader);
+		}
 
 		glfwSwapBuffers(window);
 		

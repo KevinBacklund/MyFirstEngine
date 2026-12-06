@@ -5,17 +5,12 @@
 #include <glm.hpp>
 #include <unordered_map>
 #include <filesystem>
+#include "Components.h"
 
 class ObjectLoader
 {
 public:
-	struct Mesh
-	{
-		std::string name;
-		unsigned int VAO = 0;
-		unsigned int VBO = 0;
-		size_t vertexCount = 0;
-	};
+
 	struct Vertex
 	{
 		glm::vec3 position;
