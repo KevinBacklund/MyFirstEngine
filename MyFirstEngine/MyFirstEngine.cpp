@@ -16,6 +16,9 @@
 #include "Components.h"
 #include "LevelEditor.h"
 
+#define STB_IMAGE_IMPLEMENTATION
+#include "TextureCache.h"
+
 int width, height;
 float aspectRatio;
 Shader* myShader;
@@ -24,6 +27,8 @@ Camera* activeCamera;
 Camera* editorCamera = new Camera();
 InputSystem* activeInput;
 InputSystem* editorInput = new InputSystem();
+
+
 
 bool ortho = false;
 bool isSplitScreen = false;
@@ -35,24 +40,14 @@ Entity playerOne;
 
 std::unordered_map<std::string, Mesh> loadedMeshes;
 
-std::vector<SceneLoader::Object> sceneObjects;
-
 std::unordered_map <std::string, SceneLoader::Scene> loadedScenes;
 
 SceneLoader::Scene activeScene;
 
 Registry reg;
 
+LevelEditor editor(reg, activeScene);
 
-
-struct Player
-{
-	Camera* playerCamera;
-	InputSystem* playerInput;
-	SceneLoader::Object playerModel;
-};
-
-std::array<Player*, 2> players;
 
 GLenum CheckError()
 {
@@ -103,8 +98,10 @@ void renderObj(Entity entity, const Transform transform, MeshRenderer& mr)
 	myShader->SetUniformVec3("scale", transform.scale);
 	myShader->SetUniformVec3("rotation", transform.rotation);
 
-	glBindTexture(GL_TEXTURE_2D, 1);
+	GLuint texID = TextureCache::GetTexture(mr.texturePath);
 
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, texID);
 
 	glBindVertexArray(mesh.VAO);
 	glDrawArrays(GL_TRIANGLES, 0, mesh.vertexCount);
@@ -168,11 +165,7 @@ void cameraMovement()
 void swapToScene(SceneLoader::Scene scene)
 {
 	activeScene = scene;
-	sceneObjects = activeScene.sceneObjects;
-	for (int i = 0; i < activePlayerCount; i++)
-	{
-		players[i]->playerCamera->setPosition(activeScene.playerStarts[i]);
-	}
+
 	reg.clear();
 	SceneLoader::PopulateRegistry(activeScene, reg);
 }
@@ -192,8 +185,7 @@ void gameUpdate()
 			isSplitScreen = !isSplitScreen;
 			activePlayerCount = isSplitScreen ? 2 : 1;
 		}
-		players[i]->playerModel.position = players[i]->playerCamera->getPosition();
-		players[i]->playerModel.position.y = -4.0f;
+
 
 		glm::vec3 cameraPos = activeCamera->getPosition();
 		reg.get_component<Transform>(playerOne).position = { cameraPos.x, -4, cameraPos.z - 8 };
@@ -226,7 +218,7 @@ void gameUpdate()
 
 void editorUpdate()
 {
-	//cameraMovement();
+	cameraMovement();
 }
 
 int main()
@@ -268,41 +260,9 @@ int main()
 	myShader = new Shader();
 	myShader->Initialize("VertexShader.glsl", "FragmentShader.glsl");
 
-	players[0] = new Player;
-	players[0]->playerCamera = new Camera;
-	players[0]->playerInput = new InputSystem;
-
-	players[1] = new Player;
-	players[1]->playerCamera = new Camera;
-	players[1]->playerInput = new InputSystem;
-
-	players[1]->playerInput->BindAction(InputSystem::MoveForward, GLFW_KEY_I);
-	players[1]->playerInput->BindAction(InputSystem::MoveBack, GLFW_KEY_K);
-	players[1]->playerInput->BindAction(InputSystem::MoveLeft, GLFW_KEY_J);
-	players[1]->playerInput->BindAction(InputSystem::MoveRight, GLFW_KEY_L);
-
 
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	CheckError();
-
-
-	unsigned char checkPixels[] = {
-		255, 255, 255,   100,   100,   100,  
-		  100,   100,   100, 255, 255, 255   
-	};
-
-	unsigned int checkTex;
-	glGenTextures(1, &checkTex);
-	glBindTexture(GL_TEXTURE_2D, checkTex);
-
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 2, 2, 0, GL_RGB, GL_UNSIGNED_BYTE, checkPixels);
-	glBindTexture(GL_TEXTURE_2D, 0);
 
 
 
@@ -311,31 +271,25 @@ int main()
 	loadedMeshes = ObjectLoader().LoadObjects("../Assets/obj/", "MyObjectLoader");
 	loadedScenes = SceneLoader().LoadScenes();
 	activeScene = loadedScenes["SceneOne"];
-	sceneObjects = activeScene.sceneObjects;
 
 
 	playerOne = reg.create_entity();
-	Player player;
-	player.playerCamera = new Camera;
-	player.playerInput = new InputSystem;
+	Camera* playerCamera = new Camera;
+	InputSystem* playerInput = new InputSystem;
 	Transform transform;
 	transform.position = activeScene.playerStarts[0];
-	reg.add_component(playerOne, player);
 	reg.add_component(playerOne, transform);
-	activeCamera = reg.get_component<Player>(playerOne).playerCamera;
-	activeInput = reg.get_component<Player>(playerOne).playerInput;
+	activeCamera = playerCamera;
+	activeInput = playerInput;
 
 	editorInput->BindAction(InputSystem::Actions::MoveUp, GLFW_KEY_SPACE);
 	editorInput->BindAction(InputSystem::Actions::MoveDown, GLFW_KEY_LEFT_SHIFT);
-
-	glBindTexture(GL_TEXTURE_2D, checkTex);
 
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
 
 	SceneLoader::PopulateRegistry(activeScene, reg);
 
 
-	LevelEditor editor(reg);
 
 	while (!glfwWindowShouldClose(window))
 	{
@@ -344,8 +298,6 @@ int main()
 		myShader->Use();
 
 		activeInput->ProccesInput(window);
-
-		cameraMovement();
 
 		if (isEditorMode)
 		{

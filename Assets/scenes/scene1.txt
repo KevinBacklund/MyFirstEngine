@@ -1,36 +1,48 @@
 sceneName SceneOne
 
-sceneObject  
+sceneObject
+name tree
+tag SceneObject
 model ../Assets/obj/tree.obj
-position 0.0 -5.0 -10.0
-scale 1.0 1.0 1.0
-rotation 0.0 0.0 0.0
+position 0 -5 -10
+scale 1 1 1
+rotation 0 0 0
 
-sceneObject  
-model ../Assets/obj/Wooden_Pallet.obj 
-position 4.0 -5.0 -6.0 
-scale 3.0 3.0 3.0 
-rotation 0.0 0.0 0.0 
+sceneObject
+name Wooden_Pallet
+tag SceneObject
+model ../Assets/obj/Wooden_Pallet.obj
+texture ../Assets/textures/wood1.jpg
+position 4 -5 -6
+scale 3 3 3
+rotation 0 0 0
 
-sceneObject 
-model ../Assets/obj/Scroll.obj 
-position -4.0 0.0 -5.0 
-scale 1.0 1.0 1.0 
-rotation 0.0 0.0 0.0 
+sceneObject
+name Scroll
+tag SceneObject
+model ../Assets/obj/Scroll.obj
+texture ../Assets/textures/paper.jpg
+position -4 0 -5
+scale 1 1 1
+rotation 0 0 0
 
-sceneObject 
-model ../Assets/obj/reed.obj 
-position 0.0 -5.0 -5.0
-scale 1.0 1.0 1.0 
-rotation 0.0 0.0 0.0 
+sceneObject
+name reed
+tag SceneObject
+model ../Assets/obj/reed.obj
+position 0 -5 -5
+scale 1 1 1
+rotation 0 0 0
 
-sceneObject 
-model ../Assets/obj/Anvil.obj 
-position 4.0 -4.5 -6.0
-scale 2.0 2.0 2.0 
-rotation 0.0 0.0 0.0 
+sceneObject
+name Anvil
+tag SceneObject
+model ../Assets/obj/Anvil.obj
+position 4 -4.5 -6
+scale 2 2 2
+rotation 0 0 0
 
-playerStart 0.0 0.0 4.0
-playerStart 0.0 0.0 -3.0
+playerStart 0 0 4
+playerStart 0 0 -3
 
-goal 0.0 0.0 0.0
+goal 0 0 0

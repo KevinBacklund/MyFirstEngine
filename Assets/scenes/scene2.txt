@@ -1,31 +1,31 @@
 sceneName SceneTwo
 
 sceneObject  
-model tree 
+model ../Assets/obj/tree.obj 
 position 0.0 -5.0 -10.0
 scale 1.0 1.0 1.0
 rotation 0.0 0.0 0.0
 
 sceneObject  
-model tree 
+model ../Assets/obj/tree.obj 
 position 8.0 -5.0 -6.0 
 scale 3.0 3.0 3.0 
 rotation 0.0 0.0 0.0 
 
 sceneObject 
-model tree
+model ../Assets/obj/tree.obj
 position -4.0 -5.0 -5.0 
 scale 1.0 1.0 1.0 
 rotation 0.0 0.0 0.0 
 
 sceneObject 
-model reed 
+model ../Assets/obj/reed.obj 
 position 0.0 -5.0 -5.0
 scale 1.0 1.0 1.0 
 rotation 0.0 0.0 0.0 
 
 sceneObject 
-model reed
+model ../Assets/obj/reed.obj
 position 1.4 -5.0 1.0 
 scale 1.0 1.0 1.0 
 rotation 0.0 0.0 0.0 

@@ -170,6 +170,8 @@
     <ClInclude Include="SceneLoader.h" />
     <ClInclude Include="Shader.h" />
     <ClInclude Include="SparseSet.h" />
+    <ClInclude Include="stb_image.h" />
+    <ClInclude Include="TextureCache.h" />
     <ClInclude Include="tiny_obj_loader.h" />
   </ItemGroup>
   <ItemGroup>

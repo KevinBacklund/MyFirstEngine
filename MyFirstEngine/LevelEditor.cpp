@@ -5,10 +5,9 @@
 #include <cstdio>
 #include <filesystem>
 
-LevelEditor::LevelEditor(Registry& reg)
-    : registry(reg)
+LevelEditor::LevelEditor(Registry& reg, SceneLoader::Scene& scene)
+    : registry(reg), activeScene(scene)
 {
-    activeScene.sceneName = "SceneOne";
 	ScanAssets();
 }
 
@@ -17,7 +16,24 @@ void LevelEditor::ScanAssets()
     availableMeshes.clear();
     availableTextures.clear();
 
-    if (std::filesystem::exists("../Assets/obj")) {
+
+    if (std::filesystem::exists("../Assets/scenes"))
+    {
+        for (const auto& entry : std::filesystem::directory_iterator("../Assets/scenes"))
+        {
+            if (entry.is_regular_file())
+            {
+                availableScenes.push_back(entry.path().generic_string());
+            }
+        }
+        if (currentScenePath.empty() && !availableScenes.empty())
+        {
+            currentScenePath = availableScenes[0];
+        }
+    }
+
+    if (std::filesystem::exists("../Assets/obj")) 
+    {
         for (const auto& entry : std::filesystem::recursive_directory_iterator("../Assets/obj")) {
             if (entry.is_regular_file()) {
                 availableMeshes.push_back(entry.path().generic_string());
@@ -25,8 +41,10 @@ void LevelEditor::ScanAssets()
         }
     }
 
-    if (std::filesystem::exists("../Assets/textures")) {
-        for (const auto& entry : std::filesystem::recursive_directory_iterator("../Assets/textures")) {
+    if (std::filesystem::exists("../Assets/textures"))
+    {
+        for (const auto& entry : std::filesystem::recursive_directory_iterator("../Assets/textures"))
+        {
             if (entry.is_regular_file()) {
                 availableTextures.push_back(entry.path().generic_string());
             }
@@ -38,7 +56,24 @@ void LevelEditor::Draw()
 {
     ImGui::Begin("Level Editor");
 
-    ImGui::InputText("File", scenePath, sizeof(scenePath));
+    const char* preview = currentScenePath.empty() ? "Select Scene..." : currentScenePath.c_str();
+    if (ImGui::BeginCombo("Scene", preview)) 
+    {
+        for (const auto& path : availableScenes)
+        {
+            bool isSelected = (currentScenePath == path);
+            if (ImGui::Selectable(path.c_str(), isSelected))
+            {
+                currentScenePath = path;
+                Reload(); 
+            }
+            if (isSelected) ImGui::SetItemDefaultFocus();
+        }
+        ImGui::EndCombo();
+    }
+
+
+
     if (ImGui::Button("Save")) Save();
     ImGui::SameLine();
     if (ImGui::Button("Reload")) Reload();
@@ -96,7 +131,7 @@ void LevelEditor::Draw()
 
         ImGui::Separator();
 
-        if (registry.has_component<Tag>(e) && ImGui::CollapsingHeader("Tag", ImGuiTreeNodeFlags_DefaultOpen))
+        if (registry.has_component<Tag>(e) && ImGui::CollapsingHeader("tag", ImGuiTreeNodeFlags_DefaultOpen))
         {
             auto& tag = registry.get_component<Tag>(e);
             if (ImGui::InputText("Name", nameBuf, sizeof(nameBuf))) 
@@ -183,12 +218,12 @@ void LevelEditor::Select(Entity e)
 
 void LevelEditor::Save() 
 {
-    SceneLoader::SaveScene(scenePath, activeScene, registry);
+    SceneLoader::SaveScene(currentScenePath, activeScene, registry);
 }
 
 void LevelEditor::Reload() 
 {
     selected = -1;
-    activeScene = SceneLoader::LoadScene(scenePath);
+    activeScene = SceneLoader::LoadScene(currentScenePath);
     SceneLoader::PopulateRegistry(activeScene, registry);
 }

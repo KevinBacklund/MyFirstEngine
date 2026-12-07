@@ -6,15 +6,16 @@
 
 class LevelEditor {
     Registry& registry;
-	SceneLoader::Scene activeScene;
+	SceneLoader::Scene& activeScene;
+
     int selected = -1;
-    char scenePath[128] = "assets/scenes/level1.txt";
+    std::string currentScenePath = "";
     char meshBuf[128] = "";
     char texBuf[128] = "";
     char nameBuf[128] = "";
     char tagBuf[128] = "";
 
-
+    std::vector<std::string> availableScenes;
     std::vector<std::string> availableMeshes;
     std::vector<std::string> availableTextures;
 
@@ -24,6 +25,6 @@ class LevelEditor {
     void Reload();
 
 public:
-    LevelEditor(Registry& reg);
+    LevelEditor(Registry& reg, SceneLoader::Scene& scene);
     void Draw();
 };

@@ -97,24 +97,30 @@ SceneLoader::Scene SceneLoader::LoadScene(const std::string& filepath)
 void SceneLoader::SaveScene(const std::string& filepath, const Scene& scene, Registry& registry)
 {
     std::ofstream out(filepath);
-    if (!out.is_open()) {
+    if (!out.is_open()) 
+    {
         std::cerr << "Error: Could not open file for saving: " << filepath << "\n";
         return;
     }
 
     out << "sceneName " << scene.sceneName << "\n\n";
 
-    registry.for_each<Transform, MeshRenderer>([&](Entity e, Transform& t, MeshRenderer& mr)
+    registry.for_each<Transform>([&](Entity e, Transform& t)
         {
         out << "sceneObject\n";
-        if (registry.has_component<Tag>(e) && !registry.get_component<Tag>(e).name.empty())
+
+        if (registry.has_component<Tag>(e)) 
         {
-            out << "name " << registry.get_component<Tag>(e).name << "\n";
+            auto& tag = registry.get_component<Tag>(e);
+            if (!tag.name.empty()) out << "name " << tag.name << "\n";
+            if (!tag.Tag.empty())  out << "tag " << tag.Tag << "\n";
         }
-        out << "model " << mr.meshPath << "\n";
-        if (!mr.texturePath.empty())
+
+        if (registry.has_component<MeshRenderer>(e)) 
         {
-            out << "texture " << mr.texturePath << "\n";
+            auto& mr = registry.get_component<MeshRenderer>(e);
+            if (!mr.meshPath.empty())    out << "model " << mr.meshPath << "\n";
+            if (!mr.texturePath.empty()) out << "texture " << mr.texturePath << "\n";
         }
         out << "position " << t.position.x << " " << t.position.y << " " << t.position.z << "\n";
         out << "scale " << t.scale.x << " " << t.scale.y << " " << t.scale.z << "\n";
