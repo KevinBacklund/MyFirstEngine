@@ -21,6 +21,14 @@ struct MeshRenderer
 	std::string texturePath;
 };
 
+struct Player
+{
+	int playerIndex = 0;
+	float moveSpeed = 0.1f;
+
+};
+
+
 struct Mesh
 {
 	std::string path;

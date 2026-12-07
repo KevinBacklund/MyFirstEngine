@@ -6,6 +6,7 @@
 #include <typeindex>
 #include <vector>
 #include <utility>
+#include <optional>
 
 class Registry {
 private:
@@ -51,6 +52,17 @@ public:
     T& get_component(Entity entity) 
     {
         return get_component_array<T>().get(entity);
+    }
+
+    template <typename T>
+    std::optional<Entity> find_entity()
+    {
+        auto& component_array = get_component_array<T>();
+        if (!component_array.entities().empty())
+        {
+            return component_array.entities()[0];
+        }
+        return std::nullopt;
     }
 
     template <typename First, typename... Rest, typename Func>

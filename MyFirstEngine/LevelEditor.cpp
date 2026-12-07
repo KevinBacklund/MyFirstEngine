@@ -126,6 +126,11 @@ void LevelEditor::Draw()
                 registry.add_component(e, MeshRenderer{ "../Assets/obj/tree.obj", "" });
                 Select(e); 
             }
+            if (!registry.has_component<Player>(e) && ImGui::MenuItem("Player"))
+            {
+                registry.add_component(e, Player());
+                Select(e);
+            }
             ImGui::EndPopup();
         }
 
@@ -188,6 +193,13 @@ void LevelEditor::Draw()
                 ImGui::EndCombo();
             }
         }
+
+		if (registry.has_component<Player>(e) && ImGui::CollapsingHeader("Player", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			auto& player = registry.get_component<Player>(e);
+			ImGui::DragInt("Player Index", &player.playerIndex, 1, 0, 3);
+			ImGui::DragFloat("Move Speed", &player.moveSpeed, 0.01f, 0.01f, 10.0f);
+		}
 
         ImGui::Separator();
 

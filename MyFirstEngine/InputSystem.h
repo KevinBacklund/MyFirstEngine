@@ -19,6 +19,7 @@ public:
 		ToggleSplitScreen,
 		SwapScene,
 		LeftMouseClick,
+		ToggleEditorMode,
 		Count
 	};
 	

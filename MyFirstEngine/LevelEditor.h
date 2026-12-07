@@ -22,9 +22,10 @@ class LevelEditor {
     void ScanAssets();
     void Select(Entity e);
     void Save();
-    void Reload();
 
 public:
     LevelEditor(Registry& reg, SceneLoader::Scene& scene);
     void Draw();
+    void Reload();
+
 };

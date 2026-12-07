@@ -140,6 +140,8 @@ void cameraMovement()
 {
 	float moveSpeed = 0.1f;
 
+	if (!isEditorMode) moveSpeed = reg.get_component<Player>(playerOne).moveSpeed;
+
 	glm::vec3 flatForward = { activeCamera->getFront().x, 0.0f, activeCamera->getFront().z };
 
 	glm::vec3 worldUp(0.0f, 1.0f, 0.0f);
@@ -186,6 +188,8 @@ void gameUpdate()
 			activePlayerCount = isSplitScreen ? 2 : 1;
 		}
 
+		cameraMovement();
+
 
 		glm::vec3 cameraPos = activeCamera->getPosition();
 		reg.get_component<Transform>(playerOne).position = { cameraPos.x, -4, cameraPos.z - 8 };
@@ -219,6 +223,7 @@ void gameUpdate()
 void editorUpdate()
 {
 	cameraMovement();
+
 }
 
 int main()
@@ -273,12 +278,10 @@ int main()
 	activeScene = loadedScenes["SceneOne"];
 
 
-	playerOne = reg.create_entity();
+
 	Camera* playerCamera = new Camera;
 	InputSystem* playerInput = new InputSystem;
-	Transform transform;
-	transform.position = activeScene.playerStarts[0];
-	reg.add_component(playerOne, transform);
+
 	activeCamera = playerCamera;
 	activeInput = playerInput;
 
@@ -289,6 +292,10 @@ int main()
 
 	SceneLoader::PopulateRegistry(activeScene, reg);
 
+	if (auto playerOpt = reg.find_entity<Player>())
+	{
+		playerOne = *playerOpt;
+	}
 
 
 	while (!glfwWindowShouldClose(window))
@@ -299,11 +306,27 @@ int main()
 
 		activeInput->ProccesInput(window);
 
+		if (activeInput->IsActionPressed(InputSystem::Actions::ToggleEditorMode))
+		{
+			if (isEditorMode)
+			{
+				isEditorMode = false;
+				activeCamera = playerCamera;
+				activeInput = playerInput;
+				glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+			}
+			else
+			{
+				isEditorMode = true;
+				editor.Reload();
+				activeCamera = editorCamera;
+				activeInput = editorInput;
+				glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+			}
+		}
+
 		if (isEditorMode)
 		{
-			activeCamera = editorCamera;
-			activeInput = editorInput;
-
 			ImGui_ImplOpenGL3_NewFrame();
 			ImGui_ImplGlfw_NewFrame();
 			ImGui::NewFrame();

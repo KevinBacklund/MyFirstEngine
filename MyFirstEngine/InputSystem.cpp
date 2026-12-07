@@ -9,6 +9,7 @@ InputSystem::InputSystem()
 	BindAction(Actions::ToggleSplitScreen, GLFW_KEY_M);
 	BindAction(Actions::SwapScene, GLFW_KEY_T);
 	BindAction(Actions::LeftMouseClick, GLFW_MOUSE_BUTTON_LEFT);
+	BindAction(InputSystem::Actions::ToggleEditorMode, GLFW_KEY_F1);
 }
 
 void InputSystem::BindAction(Actions action, int glfwKey)

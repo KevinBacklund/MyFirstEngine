@@ -6,18 +6,17 @@
 #include <glm.hpp>
 #include <string>
 #include <vector>
+#include <optional>
 
 class SceneLoader
 {
 public:
     struct Object
     {
-        std::string name;
-        std::string meshPath;
-        std::string texturePath;
-        glm::vec3 position{ 0.0f };
-        glm::vec3 scale{ 1.0f };
-        glm::vec3 rotation{ 0.0f };
+        std::optional<Tag> tag;
+        std::optional<Transform> transform;
+        std::optional<MeshRenderer> meshRenderer;
+        std::optional<Player> player;
     };
 
     struct Scene

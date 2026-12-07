@@ -3,6 +3,7 @@
 #include <sstream>
 #include <iostream>
 #include <filesystem>
+#include <string>
 
 std::unordered_map <std::string, SceneLoader::Scene> SceneLoader::LoadScenes()
 {
@@ -62,22 +63,36 @@ SceneLoader::Scene SceneLoader::LoadScene(const std::string& filepath)
                     currentObj = &scene.sceneObjects.back();
                 }
                 else if (keyword == "name" && currentObj) {
-                    std::getline(iss >> std::ws, currentObj->name);
+                    if (!currentObj->tag) currentObj->tag = Tag{};
+                    std::getline(iss >> std::ws, currentObj->tag.value().name);
                 }
+				else if (keyword == "tag" && currentObj) {
+					if (!currentObj->tag) currentObj->tag = Tag{};
+					std::getline(iss >> std::ws, currentObj->tag.value().Tag);
+				}
                 else if (keyword == "model" && currentObj) {
-                    iss >> currentObj->meshPath;
+                    if (!currentObj->meshRenderer) currentObj->meshRenderer = MeshRenderer{};
+                    iss >> currentObj->meshRenderer.value().meshPath;
                 }
                 else if (keyword == "texture" && currentObj) {
-                    iss >> currentObj->texturePath;
+                    iss >> currentObj->meshRenderer.value().texturePath;
+                }
+                else if (keyword == "playerIndex") {
+                    if (!currentObj->player) currentObj->player = Player{};
+                    iss >> currentObj->player.value().playerIndex;
+                }
+                else if (keyword == "moveSpeed") {
+                    iss >> currentObj->player.value().moveSpeed;
                 }
                 else if (keyword == "position" && currentObj) {
-                    iss >> currentObj->position.x >> currentObj->position.y >> currentObj->position.z;
+                    if (!currentObj->transform) currentObj->transform = Transform{};
+                    iss >> currentObj->transform.value().position.x >> currentObj->transform.value().position.y >> currentObj->transform.value().position.z;
                 }
                 else if (keyword == "scale" && currentObj) {
-                    iss >> currentObj->scale.x >> currentObj->scale.y >> currentObj->scale.z;
+                    iss >> currentObj->transform.value().scale.x >> currentObj->transform.value().scale.y >> currentObj->transform.value().scale.z;
                 }
                 else if (keyword == "rotation" && currentObj) {
-                    iss >> currentObj->rotation.x >> currentObj->rotation.y >> currentObj->rotation.z;
+                    iss >> currentObj->transform.value().rotation.x >> currentObj->transform.value().rotation.y >> currentObj->transform.value().rotation.z;
                 }
                 else if (keyword == "playerStart") {
                     glm::vec3 start;
@@ -122,6 +137,14 @@ void SceneLoader::SaveScene(const std::string& filepath, const Scene& scene, Reg
             if (!mr.meshPath.empty())    out << "model " << mr.meshPath << "\n";
             if (!mr.texturePath.empty()) out << "texture " << mr.texturePath << "\n";
         }
+
+        if (registry.has_component<Player>(e)) 
+        {
+            auto& player = registry.get_component<Player>(e);
+            out << "playerIndex " << player.playerIndex << "\n";
+            out << "moveSpeed " << player.moveSpeed << "\n";
+        }
+
         out << "position " << t.position.x << " " << t.position.y << " " << t.position.z << "\n";
         out << "scale " << t.scale.x << " " << t.scale.y << " " << t.scale.z << "\n";
         out << "rotation " << t.rotation.x << " " << t.rotation.y << " " << t.rotation.z << "\n\n";
@@ -144,12 +167,9 @@ void SceneLoader::PopulateRegistry(const Scene& scene, Registry& registry)
     for (const auto& obj : scene.sceneObjects) 
     {
         Entity e = registry.create_entity();
-        std::string objName = obj.name.empty()
-            ? std::filesystem::path(obj.meshPath).stem().string()
-            : obj.name;
-
-        registry.add_component(e, Tag{ objName, "SceneObject" });
-        registry.add_component(e, Transform{ obj.position, obj.rotation, obj.scale });
-        registry.add_component(e, MeshRenderer{ obj.meshPath, obj.texturePath });
+        if (obj.tag)          registry.add_component(e, *obj.tag);
+        if (obj.transform)    registry.add_component(e, *obj.transform);
+        if (obj.meshRenderer) registry.add_component(e, *obj.meshRenderer);
+        if (obj.player)       registry.add_component(e, *obj.player);
     }
 }

@@ -42,6 +42,24 @@ position 4 -4.5 -6
 scale 2 2 2
 rotation 0 0 0
 
+sceneObject
+name Player
+tag Player
+model ../Assets/obj/dork.obj
+playerIndex 0
+moveSpeed 0.14
+position -1.1 -4 1.1
+scale 0.55 0.95 0.55
+rotation 0 8 0
+
+sceneObject
+name New Object
+tag Default
+model ../Assets/obj/tree.obj
+position 15.8 -6.2 0
+scale 3.5 3.2 3.5
+rotation 0 0 0
+
 playerStart 0 0 4
 playerStart 0 0 -3
 
