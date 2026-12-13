@@ -239,7 +239,7 @@ void hotReload()
 	for (auto& [path, mesh] : loadedMeshes)
 	{
 		auto currentWriteTime = std::filesystem::last_write_time(path);
-		if (currentWriteTime > mesh.lastReadTime)
+		if (currentWriteTime > mesh.lastWriteTime)
 		{
 			std::cout << "Reloading mesh: " << path << std::endl;
 			loadedMeshes[path] = ObjectLoader().MyLoadObject(path);
@@ -248,11 +248,21 @@ void hotReload()
 	for (auto& [sceneName, scene] : loadedScenes)
 	{
 		auto currentWriteTime = std::filesystem::last_write_time(scene.filePath);
-		if (currentWriteTime > scene.lastReadTime)
+		if (currentWriteTime > scene.lastWriteTime)
 		{
 			std::cout << "Reloading scene: " << sceneName << std::endl;
 			loadedScenes[sceneName] = SceneLoader::LoadScene(scene.filePath);
 			editor.Reload();
+		}
+	}
+	for (auto& [path, texID] : TextureCache::cache)
+	{
+		auto currentWriteTime = std::filesystem::last_write_time(path);
+		if (currentWriteTime > TextureCache::lastWriteTimes[path])
+		{
+			std::cout << "Reloading texture: " << path << std::endl;
+			TextureCache::cache.erase(path);
+			TextureCache::lastWriteTimes.erase(path);
 		}
 	}
 }

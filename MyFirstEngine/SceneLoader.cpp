@@ -47,7 +47,7 @@ SceneLoader::Scene SceneLoader::LoadScene(const std::string& filepath)
             }
 
 			scene.filePath = filepath;  
-			scene.lastReadTime = std::chrono::file_clock::now();
+			scene.lastWriteTime = std::filesystem::last_write_time(filepath);
 
             std::string line;
             Object* currentObj = nullptr;

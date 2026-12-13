@@ -4,13 +4,16 @@
 #include <string>
 #include <unordered_map>
 #include <iostream>
-
+#include <filesystem>
 
 
 class TextureCache {
-    static inline std::unordered_map<std::string, GLuint> cache;
+
 	static inline GLuint defaultTextureID = 0;
 public:
+    static inline std::unordered_map<std::string, GLuint> cache;
+    static inline std::unordered_map<std::string, std::filesystem::file_time_type> lastWriteTimes;
+
     static GLuint GetDefaultTexture()
     {
         if (defaultTextureID != 0)
@@ -71,6 +74,7 @@ public:
         glBindTexture(GL_TEXTURE_2D, 0);
 
         cache[filepath] = texID;
+        lastWriteTimes[filepath] = std::filesystem::last_write_time(filepath);
         return texID;
     }
 

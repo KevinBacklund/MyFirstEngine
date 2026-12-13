@@ -36,5 +36,5 @@ struct Mesh
 	unsigned int VAO = 0;
 	unsigned int VBO = 0;
 	size_t vertexCount = 0;
-	std::filesystem::file_time_type lastReadTime;
+	std::filesystem::file_time_type lastWriteTime;
 };

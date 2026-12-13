@@ -28,7 +28,7 @@ public:
         std::vector<Object> sceneObjects;
         glm::vec3 goalLocation{ 0.0f };
         std::vector<glm::vec3> playerStarts;
-		std::filesystem::file_time_type lastReadTime;
+		std::filesystem::file_time_type lastWriteTime;
     };
 
     static std::unordered_map<std::string, Scene> LoadScenes();
