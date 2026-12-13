@@ -16,6 +16,7 @@ std::unordered_map<std::string, Mesh> ObjectLoader::LoadObjects(const std::strin
             if (entry.path().extension() == ".obj")
             {
                 Mesh mesh = LoadObjectTiny(entry.path().string(), mtlBasePath);
+                mesh.lastReadTime = std::chrono::file_clock::now();
                 loadedMeshes[mesh.path] = mesh;
 				std::cout << "Loaded mesh: " << mesh.path << std::endl;
             }
@@ -28,6 +29,7 @@ std::unordered_map<std::string, Mesh> ObjectLoader::LoadObjects(const std::strin
             if (entry.path().extension() == ".obj")
             {
                 Mesh mesh = MyLoadObject(entry.path().string());
+                mesh.lastReadTime = std::chrono::file_clock::now();
                 loadedMeshes[mesh.path] = mesh;
                 std::cout << "Loaded mesh: " << mesh.path << std::endl;
             }

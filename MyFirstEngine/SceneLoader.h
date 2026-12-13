@@ -7,6 +7,8 @@
 #include <string>
 #include <vector>
 #include <optional>
+#include <filesystem>
+#include <chrono>
 
 class SceneLoader
 {
@@ -22,9 +24,11 @@ public:
     struct Scene
     {
         std::string sceneName = "Untitled";
+		std::string filePath;
         std::vector<Object> sceneObjects;
         glm::vec3 goalLocation{ 0.0f };
         std::vector<glm::vec3> playerStarts;
+		std::filesystem::file_time_type lastReadTime;
     };
 
     static std::unordered_map<std::string, Scene> LoadScenes();

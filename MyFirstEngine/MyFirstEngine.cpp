@@ -15,6 +15,7 @@
 #include "Registry.h"
 #include "Components.h"
 #include "LevelEditor.h"
+#include <filesystem>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "TextureCache.h"
@@ -28,6 +29,8 @@ Camera* editorCamera = new Camera();
 InputSystem* activeInput;
 InputSystem* editorInput = new InputSystem();
 
+std::chrono::high_resolution_clock::time_point lastFrameTime = std::chrono::high_resolution_clock::now();
+float deltaTime = 0.0f;
 
 
 bool ortho = false;
@@ -68,6 +71,13 @@ GLenum CheckError()
 		std::cerr << error << std::endl;
 	}
 	return errorCode;
+}
+
+void updateDeltaTime()
+{
+	auto currentFrameTime = std::chrono::high_resolution_clock::now();
+	deltaTime = std::chrono::duration<float>(currentFrameTime - lastFrameTime).count();
+	lastFrameTime = currentFrameTime;
 }
 
 unsigned int CreateSolidColorTexture(unsigned char r, unsigned char g, unsigned char b, unsigned char a = 255)
@@ -218,12 +228,33 @@ void gameUpdate()
 	}
 }
 
-
-
 void editorUpdate()
 {
 	cameraMovement();
 
+}
+
+void hotReload()
+{
+	for (auto& [path, mesh] : loadedMeshes)
+	{
+		auto currentWriteTime = std::filesystem::last_write_time(path);
+		if (currentWriteTime > mesh.lastReadTime)
+		{
+			std::cout << "Reloading mesh: " << path << std::endl;
+			loadedMeshes[path] = ObjectLoader().MyLoadObject(path);
+		}
+	}
+	for (auto& [sceneName, scene] : loadedScenes)
+	{
+		auto currentWriteTime = std::filesystem::last_write_time(scene.filePath);
+		if (currentWriteTime > scene.lastReadTime)
+		{
+			std::cout << "Reloading scene: " << sceneName << std::endl;
+			loadedScenes[sceneName] = SceneLoader::LoadScene(scene.filePath);
+			editor.Reload();
+		}
+	}
 }
 
 int main()
@@ -297,10 +328,20 @@ int main()
 		playerOne = *playerOpt;
 	}
 
+	float timeSinceLastHotReload = 0.0f;
 
 	while (!glfwWindowShouldClose(window))
 	{
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+
+		timeSinceLastHotReload += deltaTime;
+
+		if (timeSinceLastHotReload >= 1.0f)
+		{
+			hotReload();
+			timeSinceLastHotReload = 0.0f;
+		}
 
 		myShader->Use();
 
@@ -351,6 +392,8 @@ int main()
 		glfwSwapBuffers(window);
 		
 		glfwPollEvents();
+
+		updateDeltaTime();
 
 		CheckError();
 	}
