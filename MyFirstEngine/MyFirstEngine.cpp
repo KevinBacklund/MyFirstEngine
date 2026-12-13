@@ -265,6 +265,13 @@ void hotReload()
 			TextureCache::lastWriteTimes.erase(path);
 		}
 	}
+
+	if (std::filesystem::last_write_time(myShader->vertexPath) > myShader->vertexLastWriteTime 
+		|| std::filesystem::last_write_time(myShader->fragmentPath) > myShader->fragmentLastWriteTime)
+	{
+		std::cout << "Reloading shaders..." << std::endl;
+		myShader->isDirty = true;
+	}
 }
 
 int main()
@@ -305,7 +312,7 @@ int main()
 
 	myShader = new Shader();
 	myShader->Initialize("VertexShader.glsl", "FragmentShader.glsl");
-
+	myShader->Use();
 
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	CheckError();
@@ -353,7 +360,7 @@ int main()
 			timeSinceLastHotReload = 0.0f;
 		}
 
-		myShader->Use();
+		myShader->UpdateIfDirty();
 
 		activeInput->ProccesInput(window);
 

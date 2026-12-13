@@ -16,6 +16,26 @@ std::string Shader::LoadShader(const char* aPath)
 	return shaderCode;
 }
 
+void Shader::UpdateIfDirty()
+{
+	if (isDirty)
+	{
+		isDirty = false;
+		oldShaderProgram = myShaderProgram;
+		Initialize(vertexPath, fragmentPath);
+		if (myShaderProgram == 0)
+		{
+			myShaderProgram = oldShaderProgram;
+			std::cout << "Shader update failed, reverting to previous shader program." << std::endl;
+			return;
+		}
+
+		glDeleteProgram(oldShaderProgram);
+		glUseProgram(myShaderProgram);
+		std::cout << "Shader updated successfully." << std::endl;
+	}
+}
+
 unsigned int Shader::LoadVertexShader(const char* aPath)
 {
 	int result;
@@ -36,6 +56,8 @@ unsigned int Shader::LoadVertexShader(const char* aPath)
 		std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << Log << std::endl;
 	}
 
+	vertexLastWriteTime = std::filesystem::last_write_time(aPath);
+	vertexPath = aPath;
 	return shaderObject;
 }
 
@@ -59,6 +81,8 @@ unsigned int Shader::LoadFragmentShader(const char* aPath)
 		std::cout << "ERROR::SHADER::FRAGMENT::COMPILATION_FAILED\n" << Log << std::endl;
 	}
 
+	fragmentLastWriteTime = std::filesystem::last_write_time(aPath);
+	fragmentPath = aPath;
 	return shaderObject;
 }
 

@@ -6,6 +6,7 @@
 #include <glad/glad.h>
 #include <iostream>
 #include <glm.hpp>
+#include <filesystem>
 
 class Shader
 {
@@ -16,6 +17,13 @@ private:
 
 public:
 	unsigned int myShaderProgram;
+	unsigned int oldShaderProgram;
+	bool isDirty = false;
+	const char* vertexPath;
+	const char* fragmentPath;
+	std::filesystem::file_time_type vertexLastWriteTime;
+	std::filesystem::file_time_type fragmentLastWriteTime;
+	void UpdateIfDirty();
 	void Initialize(const char* aVertexPath, const char* aFragmentPath);
 	void Use();
 	void SetUniformVec3(const char* aName, std::array<float, 3> vec);
