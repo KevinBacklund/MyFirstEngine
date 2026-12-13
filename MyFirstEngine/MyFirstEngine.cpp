@@ -96,7 +96,7 @@ void renderObj(Entity entity, const Transform transform, MeshRenderer& mr)
 
 	myShader->SetUniformVec3("offset", transform.position);
 	myShader->SetUniformVec3("scale", transform.scale);
-	myShader->SetUniformVec3("rotation", transform.rotation);
+	myShader->SetUniformVec3("rotation", glm::radians(transform.rotation));
 
 	GLuint texID = TextureCache::GetTexture(mr.texturePath);
 

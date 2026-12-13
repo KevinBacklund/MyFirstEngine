@@ -78,11 +78,11 @@ void LevelEditor::Draw()
     ImGui::SameLine();
     if (ImGui::Button("Reload")) Reload();
     ImGui::SameLine();
-    if (ImGui::Button("+ Spawn")) {
+    if (ImGui::Button("+ Spawn")) 
+    {
         Entity e = registry.create_entity();
         registry.add_component(e, Tag{ "New Object", "Default" });
         registry.add_component(e, Transform{});
-        registry.add_component(e, MeshRenderer{ "../Assets/obj/tree.obj", "" });
         Select(e);
     }
 
@@ -130,6 +130,29 @@ void LevelEditor::Draw()
             {
                 registry.add_component(e, Player());
                 Select(e);
+            }
+            ImGui::EndPopup();
+        }
+
+        ImGui::SameLine();
+
+        if (ImGui::Button("- Remove Component")) 
+        {
+			ImGui::OpenPopup("RemoveComponentPopup");
+		}
+        if (ImGui::BeginPopup("RemoveComponentPopup"))
+        {
+            if (registry.has_component<Transform>(e) && ImGui::MenuItem("Remove Transform"))
+            {
+                registry.remove_component<Transform>(e);
+            }
+            if (registry.has_component<MeshRenderer>(e) && ImGui::MenuItem("Remove MeshRenderer"))
+            {
+                registry.remove_component<MeshRenderer>(e);
+            }
+            if (registry.has_component<Player>(e) && ImGui::MenuItem("Remove Player"))
+            {
+                registry.remove_component<Player>(e);
             }
             ImGui::EndPopup();
         }
