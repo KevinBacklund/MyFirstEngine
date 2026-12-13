@@ -30,6 +30,10 @@ InputSystem* editorInput = new InputSystem();
 std::chrono::high_resolution_clock::time_point lastFrameTime = std::chrono::high_resolution_clock::now();
 float deltaTime = 0.0f;
 
+std::vector <std::array<bool, InputSystem::Actions::Count>> recordedInputs;
+bool isRecording = false;
+bool isReplaying = false;
+int replayIndex = 0;
 
 bool ortho = false;
 bool isSplitScreen = false;
@@ -213,6 +217,33 @@ void swapToScene(SceneLoader::Scene scene)
 	SceneLoader::PopulateRegistry(activeScene, reg);
 }
 
+void startRecording()
+{
+	if (isRecording)
+	{
+		isRecording = false;
+		return;
+	}
+	recordedInputs.clear();
+	isRecording = true;
+	isReplaying = false;
+	replayIndex = 0;
+}
+
+void startReplaying()
+{
+	if (!recordedInputs.empty())
+	{
+		isReplaying = true;
+		isRecording = false;
+		replayIndex = 0;
+	}
+	else
+	{
+		std::cout << "No recorded inputs to replay." << std::endl;
+	}
+}
+
 void executeInputActions()
 {
 	playerMovement(playerOne);
@@ -250,6 +281,14 @@ void executeInputActions()
 	if (activeInput->IsActionPressed(InputSystem::Actions::LoadState))
 	{
 		loadState();
+	}
+	if (!isReplaying && activeInput->IsActionPressed(InputSystem::Actions::RecordInput))
+	{
+		startRecording();
+	}
+	if (!isReplaying && activeInput->IsActionPressed(InputSystem::Actions::ReplayInput))
+	{
+		startReplaying();
 	}
 }
 
@@ -315,6 +354,7 @@ void hotReload()
 		myShader->isDirty = true;
 	}
 }
+
 
 
 int main()
@@ -409,9 +449,34 @@ int main()
 
 		myShader->UpdateIfDirty();
 
-		activeInput->ProccesInput(window);
+		if (isReplaying)
+		{
+			if (replayIndex < recordedInputs.size())
+			{
+				activeInput->actionsCurrent = recordedInputs[replayIndex];
+				if (replayIndex > 0)
+				{
+					activeInput->actionsPrevious = recordedInputs[replayIndex - 1];
+				}
+				replayIndex++;
+			}
+			else
+			{
+				isReplaying = false;
+				replayIndex = 0;
+			}
+		}
+		else
+		{
+			activeInput->ProccesInput(window);
+		}
 
-		if (activeInput->IsActionPressed(InputSystem::Actions::ToggleEditorMode))
+		if (isRecording)
+		{
+			recordedInputs.push_back(activeInput->actionsCurrent);
+		}
+
+		if (!isRecording && !isReplaying && activeInput->IsActionPressed(InputSystem::Actions::ToggleEditorMode))
 		{
 			if (isEditorMode)
 			{

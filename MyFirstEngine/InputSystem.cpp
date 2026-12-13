@@ -12,6 +12,8 @@ InputSystem::InputSystem()
 	BindAction(Actions::ToggleEditorMode, GLFW_KEY_F1);
 	BindAction(Actions::SaveState, GLFW_KEY_F5);
 	BindAction(Actions::LoadState, GLFW_KEY_F6);
+	BindAction(Actions::RecordInput, GLFW_KEY_F2);
+	BindAction(Actions::ReplayInput, GLFW_KEY_F3);
 }
 
 void InputSystem::BindAction(Actions action, int glfwKey)

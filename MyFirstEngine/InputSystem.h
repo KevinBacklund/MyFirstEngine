@@ -22,6 +22,8 @@ public:
 		ToggleEditorMode,
 		SaveState,
 		LoadState,
+		RecordInput,
+		ReplayInput,
 		Count
 	};
 	
@@ -36,14 +38,16 @@ public:
 	void BindAction(Actions action, int glfwKey);
 	int GetKeyForAction(Actions action);
 
+	std::array<bool, Actions::Count> actionsCurrent;
+	std::array<bool, Actions::Count> actionsPrevious;
+
+
 private:
 	bool firstMouse = true;
 	glm::vec2 mouseDelta = {0.0f, 0.0f};
 	glm::vec2 lastMousePosition;
 
 	std::map<Actions, int> keyBindings;
-	std::array<bool, Actions::Count> actionsCurrent;
-	std::array<bool, Actions::Count> actionsPrevious;
 
 };
 
