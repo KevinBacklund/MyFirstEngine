@@ -24,8 +24,6 @@ int width, height;
 float aspectRatio;
 Shader* myShader;
 GLFWwindow* window;
-Camera* activeCamera;
-Camera* editorCamera = new Camera();
 InputSystem* activeInput;
 InputSystem* editorInput = new InputSystem();
 
@@ -39,15 +37,19 @@ bool isEditorMode = true;
 int activePlayerCount = 1;
 int currentScene = 1;
 
+CameraComponent* playerCamera;
+CameraComponent* activeCamera;
+Transform* activeCameraTransform;
 Entity playerOne;
 
 std::unordered_map<std::string, Mesh> loadedMeshes;
-
 std::unordered_map <std::string, SceneLoader::Scene> loadedScenes;
 
 SceneLoader::Scene activeScene;
 
 Registry reg;
+Registry savedState;
+bool hasSavedState = false;
 
 LevelEditor editor(reg, activeScene);
 
@@ -72,6 +74,32 @@ GLenum CheckError()
 	}
 	return errorCode;
 }
+
+void saveState()
+{
+	savedState = reg;
+	hasSavedState = true;
+}
+
+void loadState()
+{ 
+	if (hasSavedState)
+	{
+		reg = savedState;
+		if (auto playerOpt = reg.find_entity<Player>())
+		{
+			playerOne = *playerOpt;
+			if (!reg.has_component<CameraComponent>(playerOne))
+			{
+				reg.add_component(playerOne, CameraComponent{ glm::vec3(0.0f, 5.0f, 10.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f) });
+			}
+			playerCamera = &reg.get_component<CameraComponent>(playerOne);
+		}
+		activeCamera = &reg.get_component<CameraComponent>(playerOne);
+		activeCameraTransform = &reg.get_component<Transform>(playerOne);
+	}
+}
+
 
 void updateDeltaTime()
 {
@@ -121,7 +149,7 @@ void renderObj(Entity entity, const Transform transform, MeshRenderer& mr)
 void renderScene(Shader* shader)
 {
 	shader->SetUniformMat4("projection", glm::perspective(glm::radians(45.0f), aspectRatio, 0.1f, 100.0f));
-	shader->SetUniformMat4("view", activeCamera->getViewMatrix());
+	shader->SetUniformMat4("view", Camera::getViewMatrix(*activeCamera, *activeCameraTransform));
 	shader->SetUniformVec3("lightDirection", glm::vec3(0.0f, -1.0f, -1.0f));
 
 
@@ -130,20 +158,6 @@ void renderScene(Shader* shader)
 		renderObj(entity, transform, mr);
     });;
 
-	//if (isSplitScreen)
-	//{
-	//	switch (playerIndex)
-	//	{
-	//	case 0:
-	//		renderObj(players[1]->playerModel, shader);
-	//		break;
-	//	case 1:
-	//		renderObj(players[0]->playerModel, shader);
-	//		break;
-	//	default:
-	//		break;
-	//	}
-	//}
 }
 
 void cameraMovement()
@@ -152,7 +166,7 @@ void cameraMovement()
 
 	if (!isEditorMode) moveSpeed = reg.get_component<Player>(playerOne).moveSpeed;
 
-	glm::vec3 flatForward = { activeCamera->getFront().x, 0.0f, activeCamera->getFront().z };
+	glm::vec3 flatForward = { activeCamera->front.x, 0.0f, activeCamera->front.z };
 
 	glm::vec3 worldUp(0.0f, 1.0f, 0.0f);
 	glm::vec3 flatRight = glm::normalize(glm::cross(flatForward, worldUp));
@@ -166,13 +180,30 @@ void cameraMovement()
 	if (activeInput->IsActionHeld(InputSystem::MoveUp))      moveDirection += worldUp;
 	if (activeInput->IsActionHeld(InputSystem::MoveDown))    moveDirection -= worldUp;
 
-	activeCamera->moveCamera(moveDirection * moveSpeed);
+	activeCameraTransform->position += moveDirection * moveSpeed;
 
 
 	//activeCamera->moveLookDirection(activeInput->GetMouseDelta());
 
 }
 
+void playerMovement(Entity player)
+{
+	glm::vec3 flatForward = { reg.get_component<CameraComponent>(player).front.x, 0.0f, reg.get_component<CameraComponent>(player).front.z };
+
+	glm::vec3 worldUp(0.0f, 1.0f, 0.0f);
+	glm::vec3 flatRight = glm::normalize(glm::cross(flatForward, worldUp));
+
+	glm::vec3 moveDirection(0.0f);
+
+	if (activeInput->IsActionHeld(InputSystem::MoveForward)) moveDirection += flatForward;
+	if (activeInput->IsActionHeld(InputSystem::MoveBack))    moveDirection -= flatForward;
+	if (activeInput->IsActionHeld(InputSystem::MoveRight))   moveDirection += flatRight;
+	if (activeInput->IsActionHeld(InputSystem::MoveLeft))    moveDirection -= flatRight;
+
+	reg.get_component<Transform>(player).position += moveDirection * reg.get_component<Player>(player).moveSpeed;
+
+}
 
 void swapToScene(SceneLoader::Scene scene)
 {
@@ -180,6 +211,46 @@ void swapToScene(SceneLoader::Scene scene)
 
 	reg.clear();
 	SceneLoader::PopulateRegistry(activeScene, reg);
+}
+
+void executeInputActions()
+{
+	playerMovement(playerOne);
+
+	if (activeInput->IsActionPressed(InputSystem::Actions::ToggleSplitScreen))
+	{
+		isSplitScreen = !isSplitScreen;
+		activePlayerCount = isSplitScreen ? 2 : 1;
+	}
+
+	if (activeInput->IsActionPressed(InputSystem::Actions::SwapScene))
+	{
+		switch (currentScene)
+		{
+		case 1:
+			swapToScene(loadedScenes["SceneTwo"]);
+			currentScene = 2;
+			break;
+		case 2:
+			swapToScene(loadedScenes["SceneThree"]);
+			currentScene = 3;
+			break;
+		case 3:
+			swapToScene(loadedScenes["SceneOne"]);
+			currentScene = 1;
+			break;
+		default:
+			break;
+		}
+	}
+	if (activeInput->IsActionPressed(InputSystem::Actions::SaveState))
+	{
+		saveState();
+	}
+	if (activeInput->IsActionPressed(InputSystem::Actions::LoadState))
+	{
+		loadState();
+	}
 }
 
 void gameUpdate()
@@ -191,39 +262,10 @@ void gameUpdate()
 	{
 		glViewport(i * viewPortWidth, 0, viewPortWidth, height);
 
+		executeInputActions();
 
-		if (activeInput->IsActionPressed(InputSystem::Actions::ToggleSplitScreen))
-		{
-			isSplitScreen = !isSplitScreen;
-			activePlayerCount = isSplitScreen ? 2 : 1;
-		}
-
-		cameraMovement();
-
-
-		glm::vec3 cameraPos = activeCamera->getPosition();
-		reg.get_component<Transform>(playerOne).position = { cameraPos.x, -4, cameraPos.z - 8 };
-
-		if (activeInput->IsActionPressed(InputSystem::Actions::SwapScene))
-		{
-			switch (currentScene)
-			{
-			case 1:
-				swapToScene(loadedScenes["SceneTwo"]);
-				currentScene = 2;
-				break;
-			case 2:
-				swapToScene(loadedScenes["SceneThree"]);
-				currentScene = 3;
-				break;
-			case 3:
-				swapToScene(loadedScenes["SceneOne"]);
-				currentScene = 1;
-				break;
-			default:
-				break;
-			}
-		}
+		//glm::vec3 cameraPos = activeCamera.position;
+		//reg.get_component<Transform>(playerOne).position = { cameraPos.x, -4, cameraPos.z - 8 };
 
 	}
 }
@@ -274,6 +316,7 @@ void hotReload()
 	}
 }
 
+
 int main()
 {
 
@@ -317,24 +360,23 @@ int main()
 	//glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
 	CheckError();
 
-
-
 	unsigned int solidColorTex = CreateSolidColorTexture(255, 0, 0);
 
 	loadedMeshes = ObjectLoader().LoadObjects("../Assets/obj/", "MyObjectLoader");
 	loadedScenes = SceneLoader().LoadScenes();
 	activeScene = loadedScenes["SceneOne"];
 
-
-
-	Camera* playerCamera = new Camera;
 	InputSystem* playerInput = new InputSystem;
 
-	activeCamera = playerCamera;
 	activeInput = playerInput;
 
 	editorInput->BindAction(InputSystem::Actions::MoveUp, GLFW_KEY_SPACE);
 	editorInput->BindAction(InputSystem::Actions::MoveDown, GLFW_KEY_LEFT_SHIFT);
+	CameraComponent* editorCamera;
+	editorCamera = new CameraComponent{ glm::vec3(0.0f, 0.0f, 0.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f) };
+	activeCamera = editorCamera;
+	Transform* editorCameraTransform = new Transform{ glm::vec3(0.0f, 5.0f, 10.0f), glm::vec3(0.0f), glm::vec3(1.0f) };	
+	activeCameraTransform = editorCameraTransform;
 
 	glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
 
@@ -343,6 +385,11 @@ int main()
 	if (auto playerOpt = reg.find_entity<Player>())
 	{
 		playerOne = *playerOpt;
+		if (!reg.has_component<CameraComponent>(playerOne))
+		{
+			reg.add_component(playerOne, CameraComponent{ glm::vec3(0.0f, 5.0f, 10.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f) });
+		}
+		playerCamera = &reg.get_component<CameraComponent>(playerOne);
 	}
 
 	float timeSinceLastHotReload = 0.0f;
@@ -369,7 +416,17 @@ int main()
 			if (isEditorMode)
 			{
 				isEditorMode = false;
-				activeCamera = playerCamera;
+				if (auto playerOpt = reg.find_entity<Player>())
+				{
+					playerOne = *playerOpt;
+					if (!reg.has_component<CameraComponent>(playerOne))
+					{
+						reg.add_component(playerOne, CameraComponent{ glm::vec3(0.0f, 5.0f, 10.0f), glm::vec3(0.0f, 0.0f, -1.0f), glm::vec3(0.0f, 1.0f, 0.0f) });
+					}
+					playerCamera = &reg.get_component<CameraComponent>(playerOne);
+				}
+				activeCamera = &reg.get_component<CameraComponent>(playerOne);
+				activeCameraTransform = &reg.get_component<Transform>(playerOne);
 				activeInput = playerInput;
 				glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 			}
@@ -378,6 +435,7 @@ int main()
 				isEditorMode = true;
 				editor.Reload();
 				activeCamera = editorCamera;
+				activeCameraTransform = editorCameraTransform;
 				activeInput = editorInput;
 				glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
 			}

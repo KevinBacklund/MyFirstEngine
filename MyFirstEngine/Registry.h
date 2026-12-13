@@ -26,6 +26,33 @@ private:
     }
 
 public:
+	Registry() = default;
+
+    Registry(const Registry& other)
+        : next_entity(other.next_entity),
+        free_entities(other.free_entities)
+    {
+        for (const auto& [type, sparse_set] : other.component_arrays) 
+        {
+            component_arrays[type] = sparse_set->clone();
+        }
+    }
+
+    Registry& operator=(const Registry& other)
+    {
+        if (this != &other) 
+        {
+            next_entity = other.next_entity;
+            free_entities = other.free_entities;
+            component_arrays.clear();
+            for (const auto& [type, sparse_set] : other.component_arrays) 
+            {
+                component_arrays[type] = sparse_set->clone();
+            }
+        }
+        return *this;
+    }
+
     Entity create_entity();
     void destroy_entity(Entity entity);
     void clear();

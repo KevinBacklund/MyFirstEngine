@@ -2,6 +2,8 @@
 #include <glm.hpp>
 #include <gtc/matrix_transform.hpp>
 #include <algorithm>
+#include "Components.h"
+
 
 class Camera
 {
@@ -9,7 +11,7 @@ public:
 	Camera();
 	void moveCamera(const glm::vec3& delta);
 	void moveLookDirection(const glm::vec2& delta);
-	glm::mat4 getViewMatrix();
+	static glm::mat4 getViewMatrix(const CameraComponent& camera, const Transform& position);
 	glm::vec3 getPosition();
 	glm::vec3 getFront();
 	void setSensitivity(float sens);

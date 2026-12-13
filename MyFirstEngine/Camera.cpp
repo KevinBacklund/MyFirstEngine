@@ -1,11 +1,9 @@
 #include "Camera.h"
 #include <iostream>
 
-
 Camera::Camera()
 {
     cameraPosition = glm::vec3(0.0f, 2.0f, 5.0f);
-	cameraFront = glm::vec3(0.0f, 0.0f, -1.0f);
 	cameraUp = glm::vec3(0.0f, 1.0f, 0.0f);
 }
 
@@ -33,9 +31,10 @@ void Camera::moveLookDirection(const glm::vec2& delta)
     cameraFront = glm::normalize(front);
 }
 
-glm::mat4 Camera::getViewMatrix() 
+glm::mat4 Camera::getViewMatrix(const CameraComponent& camera, const Transform& position) 
 {
-	return glm::lookAt(cameraPosition, cameraPosition + cameraFront, cameraUp);
+	glm::vec3 offsetPosition = position.position + camera.offset;
+	return glm::lookAt(offsetPosition, offsetPosition + camera.front, camera.up);
 }
 
 glm::vec3 Camera::getPosition() 

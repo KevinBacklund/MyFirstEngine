@@ -20,6 +20,8 @@ public:
 		SwapScene,
 		LeftMouseClick,
 		ToggleEditorMode,
+		SaveState,
+		LoadState,
 		Count
 	};
 	

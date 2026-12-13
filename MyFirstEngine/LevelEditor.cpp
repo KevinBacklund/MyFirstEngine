@@ -131,6 +131,11 @@ void LevelEditor::Draw()
                 registry.add_component(e, Player());
                 Select(e);
             }
+            if (!registry.has_component<CameraComponent>(e) && ImGui::MenuItem("Camera"))
+            {
+                registry.add_component(e, CameraComponent{});
+                Select(e);
+            }
             ImGui::EndPopup();
         }
 
@@ -142,10 +147,6 @@ void LevelEditor::Draw()
 		}
         if (ImGui::BeginPopup("RemoveComponentPopup"))
         {
-            if (registry.has_component<Transform>(e) && ImGui::MenuItem("Remove Transform"))
-            {
-                registry.remove_component<Transform>(e);
-            }
             if (registry.has_component<MeshRenderer>(e) && ImGui::MenuItem("Remove MeshRenderer"))
             {
                 registry.remove_component<MeshRenderer>(e);
@@ -154,6 +155,10 @@ void LevelEditor::Draw()
             {
                 registry.remove_component<Player>(e);
             }
+			if (registry.has_component<CameraComponent>(e) && ImGui::MenuItem("Remove Camera"))
+			{
+				registry.remove_component<CameraComponent>(e);
+			}
             ImGui::EndPopup();
         }
 
@@ -222,6 +227,14 @@ void LevelEditor::Draw()
 			auto& player = registry.get_component<Player>(e);
 			ImGui::DragInt("Player Index", &player.playerIndex, 1, 0, 3);
 			ImGui::DragFloat("Move Speed", &player.moveSpeed, 0.01f, 0.01f, 10.0f);
+		}
+
+		if (registry.has_component<CameraComponent>(e) && ImGui::CollapsingHeader("Camera", ImGuiTreeNodeFlags_DefaultOpen))
+		{
+			auto& camera = registry.get_component<CameraComponent>(e);
+			ImGui::DragFloat3("Offset", &camera.offset.x, 0.1f);
+			ImGui::DragFloat3("Front", &camera.front.x, 0.1f);
+			ImGui::DragFloat3("Up", &camera.up.x, 0.1f);
 		}
 
         ImGui::Separator();

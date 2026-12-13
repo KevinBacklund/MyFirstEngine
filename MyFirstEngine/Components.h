@@ -29,6 +29,12 @@ struct Player
 
 };
 
+struct CameraComponent
+{
+	glm::vec3 offset = { 0,0,0 };
+	glm::vec3 front = { 0,0,-1 };
+	glm::vec3 up = { 0,1,0 };
+};
 
 struct Mesh
 {

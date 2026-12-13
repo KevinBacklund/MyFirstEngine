@@ -19,6 +19,7 @@ public:
         std::optional<Transform> transform;
         std::optional<MeshRenderer> meshRenderer;
         std::optional<Player> player;
+		std::optional<CameraComponent> camera;  
     };
 
     struct Scene

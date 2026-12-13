@@ -97,6 +97,16 @@ SceneLoader::Scene SceneLoader::LoadScene(const std::string& filepath)
                 else if (keyword == "rotation" && currentObj) {
                     iss >> currentObj->transform.value().rotation.x >> currentObj->transform.value().rotation.y >> currentObj->transform.value().rotation.z;
                 }
+                else if (keyword == "cameraOffset" && currentObj) {
+					if (!currentObj->camera) currentObj->camera = CameraComponent{};
+                    iss >> currentObj->camera.value().offset.x >> currentObj->camera.value().offset.y >> currentObj->camera.value().offset.z;
+                }
+                else if (keyword == "cameraFront" && currentObj) {
+                    iss >> currentObj->camera.value().front.x >> currentObj->camera.value().front.y >> currentObj->camera.value().front.z;
+                }
+                else if (keyword == "cameraUp" && currentObj) {
+                    iss >> currentObj->camera.value().up.x >> currentObj->camera.value().up.y >> currentObj->camera.value().up.z;
+                }
                 else if (keyword == "playerStart") {
                     glm::vec3 start;
                     iss >> start.x >> start.y >> start.z;
@@ -146,6 +156,14 @@ void SceneLoader::SaveScene(const std::string& filepath, const Scene& scene, Reg
             auto& player = registry.get_component<Player>(e);
             out << "playerIndex " << player.playerIndex << "\n";
             out << "moveSpeed " << player.moveSpeed << "\n";
+        }
+
+        if (registry.has_component<CameraComponent>(e))
+        {
+            auto& camera = registry.get_component<CameraComponent>(e);
+            out << "cameraOffset " << camera.offset.x << " " << camera.offset.y << " " << camera.offset.z << "\n";
+            out << "cameraFront " << camera.front.x << " " << camera.front.y << " " << camera.front.z << "\n";
+            out << "cameraUp " << camera.up.x << " " << camera.up.y << " " << camera.up.z << "\n";
         }
 
         out << "position " << t.position.x << " " << t.position.y << " " << t.position.z << "\n";

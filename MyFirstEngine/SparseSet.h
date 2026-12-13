@@ -3,6 +3,7 @@
 #include <vector>
 #include <utility>
 #include <cassert>
+#include <memory> 
 
 class ISparseSet 
 {
@@ -11,6 +12,7 @@ public:
     virtual void remove(Entity entity) = 0;
     virtual bool has(Entity entity) const = 0;
     virtual void clear() = 0;
+	virtual std::unique_ptr<ISparseSet> clone() const = 0;
 };
 
 template <typename T>
@@ -71,6 +73,11 @@ public:
         assert(has(entity) && "Entity does not have component!");
         return dense_data[sparse[entity]];
     }
+
+	std::unique_ptr<ISparseSet> clone() const override
+	{
+        return std::make_unique<SparseSet<T>>(*this);
+	}
 
     const auto& entities() const { return dense_entities; }
     auto& data() { return dense_data; }
