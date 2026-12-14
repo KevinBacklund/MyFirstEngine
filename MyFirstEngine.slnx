@@ -3,5 +3,8 @@
     <Platform Name="x64" />
     <Platform Name="x86" />
   </Configurations>
-  <Project Path="MyFirstEngine/MyFirstEngine.vcxproj" Id="c6e50048-a3c9-431d-8711-158d9ca1e09a" />
+  <Project Path="Logic/Logic.vcxproj" Id="ccb3aa0f-a5e8-4581-b832-b7b9f2adb1f5" />
+  <Project Path="MyFirstEngine/MyFirstEngine.vcxproj" Id="c6e50048-a3c9-431d-8711-158d9ca1e09a">
+    <BuildDependency Project="Logic/Logic.vcxproj" />
+  </Project>
 </Solution>

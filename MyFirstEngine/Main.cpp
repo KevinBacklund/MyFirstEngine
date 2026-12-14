@@ -16,6 +16,7 @@
 #include "Components.h"
 #include "LevelEditor.h"
 #include <filesystem>
+#include <Windows.h>
 
 #define STB_IMAGE_IMPLEMENTATION
 #include "TextureCache.h"
@@ -57,6 +58,56 @@ bool hasSavedState = false;
 
 LevelEditor editor(reg, activeScene);
 
+const char* dllName = "../bin/x64/Debug/Logic.dll";
+const char* tempDllName = "../bin/x64/Debug/logic_temp.dll";
+
+typedef void(*LogicFunction)();
+
+struct  GameCode
+{
+	HMODULE dll = nullptr;
+	std::filesystem::file_time_type lastWriteTime;
+	LogicFunction codeHotReloadTest = nullptr;
+};
+
+GameCode gameCode;
+
+
+void loadGameCode(GameCode& gameCode, const char* sourceDLL, const char* tempDLL)
+{
+	if (gameCode.dll)
+	{
+		FreeLibrary(gameCode.dll);
+		gameCode.dll = nullptr;
+		gameCode.codeHotReloadTest = nullptr;
+	}
+	CopyFileA(sourceDLL, tempDLL, FALSE);
+	gameCode.dll = LoadLibraryA(tempDLL);
+	if (gameCode.dll)
+	{
+		gameCode.codeHotReloadTest = (LogicFunction)GetProcAddress(gameCode.dll, "codeHotReloadTest");
+
+		std::error_code ec;
+		for (int i = 0; i < 25; ++i)
+		{
+			auto writeTime = std::filesystem::last_write_time(sourceDLL, ec);
+			if (!ec)
+			{
+				gameCode.lastWriteTime = writeTime;
+				break;
+			}
+		}
+
+		if (ec)
+		{
+			gameCode.lastWriteTime = std::filesystem::last_write_time(tempDLL, ec);
+		}
+	}
+	else
+	{
+		std::cerr << "Failed to load DLL: " << GetLastError() << std::endl;
+	}
+}
 
 GLenum CheckError()
 {
@@ -228,6 +279,7 @@ void startRecording()
 	isRecording = true;
 	isReplaying = false;
 	replayIndex = 0;
+	saveState();
 }
 
 void startReplaying()
@@ -237,6 +289,7 @@ void startReplaying()
 		isReplaying = true;
 		isRecording = false;
 		replayIndex = 0;
+		loadState();
 	}
 	else
 	{
@@ -353,12 +406,31 @@ void hotReload()
 		std::cout << "Reloading shaders..." << std::endl;
 		myShader->isDirty = true;
 	}
+
+	std::error_code ec;
+	if (std::filesystem::last_write_time(dllName, ec) > gameCode.lastWriteTime)
+	{
+		std::cout << "Hot reloading game code..." << std::endl;
+		loadGameCode(gameCode, dllName, tempDllName);
+
+		if (gameCode.codeHotReloadTest)
+		{
+			gameCode.codeHotReloadTest();
+		}
+	}
+	if (ec)
+	{
+		std::cerr << "Error checking DLL write time: " << ec.message() << std::endl;
+	}
+
 }
 
 
 
 int main()
 {
+	std::cout << "Looking in: " << std::filesystem::current_path() << "\n";
+	loadGameCode(gameCode, dllName, tempDllName);
 
 	if (!glfwInit())
 		return -1;
